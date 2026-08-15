@@ -1,0 +1,2651 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Intimité & Défi | Jeu de Cartes pour Couple</title>
+  <meta name="description" content="Le jeu de cartes romantique & passionné pour pimenter votre couple. 100 cartes réparties en 5 niveaux d'intensité avec guitare acoustique d'ambiance.">
+  <meta name="theme-color" content="#070308">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,600&family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    /* ==========================================================================
+       DESIGN SYSTEM & THEME TOKENS
+       ========================================================================== */
+    :root {
+      --bg-darkest: #070308;
+      --bg-dark: #0f0712;
+      --bg-surface: #180d1d;
+      --bg-surface-elevated: #221028;
+      --bg-input: #120715;
+      
+      --border-subtle: rgba(244, 114, 182, 0.14);
+      --border-glow: rgba(244, 63, 94, 0.35);
+      --border-gold: rgba(234, 179, 8, 0.3);
+
+      --color-primary: #e11d48;
+      --color-primary-glow: #fb7185;
+      --color-bordeaux: #881337;
+      --color-gold: #fbbf24;
+      --color-gold-light: #fef08a;
+      --color-rose: #f472b6;
+      --color-rose-light: #fbcfe8;
+
+      /* Category Theme Colors */
+      --cat1-color: #f43f5e;
+      --cat1-border: rgba(244, 63, 94, 0.45);
+      --cat2-color: #e11d48;
+      --cat2-border: rgba(225, 29, 72, 0.45);
+      --cat3-color: #f59e0b;
+      --cat3-border: rgba(245, 158, 11, 0.45);
+      --cat4-color: #a855f7;
+      --cat4-border: rgba(168, 85, 247, 0.45);
+      --cat5-color: #6366f1;
+      --cat5-border: rgba(99, 102, 241, 0.45);
+
+      --text-main: #fdf2f8;
+      --text-muted: #d8b4e2;
+      --text-subtle: #9d78aa;
+
+      --font-display: 'Playfair Display', Georgia, serif;
+      --font-serif: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-xl: 32px;
+
+      --shadow-card: 0 25px 60px -15px rgba(225, 29, 72, 0.25), 0 0 40px rgba(0, 0, 0, 0.8);
+      --shadow-glow: 0 0 35px rgba(225, 29, 72, 0.35);
+      --transition-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-color: var(--bg-darkest);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #particles-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.6;
+    }
+
+    .background-decor {
+      position: fixed;
+      inset: 0;
+      background: 
+        radial-gradient(circle at 50% 12%, rgba(136, 19, 55, 0.32) 0%, transparent 60%),
+        radial-gradient(circle at 10% 85%, rgba(76, 5, 25, 0.2) 0%, transparent 50%),
+        radial-gradient(circle at 90% 80%, rgba(225, 29, 72, 0.15) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .screen-view {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: none;
+      flex-direction: column;
+    }
+
+    .screen-view.active {
+      display: flex;
+      animation: fadeIn 0.35s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       SCREEN 1 : WELCOME & NAMES SETUP
+       ========================================================================== */
+    .welcome-container {
+      max-width: 460px;
+      margin: auto;
+      width: 100%;
+      padding: 2rem 1.25rem 2.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .welcome-heart-badge {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(225, 29, 72, 0.3) 0%, rgba(136, 19, 55, 0.15) 70%, transparent 100%);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 0 25px rgba(225, 29, 72, 0.35);
+      animation: heartbeat 2.5s infinite ease-in-out;
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(225, 29, 72, 0.3); }
+      14% { transform: scale(1.1); box-shadow: 0 0 35px rgba(225, 29, 72, 0.6); }
+      28% { transform: scale(1); }
+      42% { transform: scale(1.08); box-shadow: 0 0 30px rgba(225, 29, 72, 0.5); }
+      70% { transform: scale(1); }
+    }
+
+    .welcome-heart-badge svg {
+      width: 32px;
+      height: 32px;
+      color: var(--color-primary);
+      fill: var(--color-primary);
+    }
+
+    .welcome-title {
+      font-family: var(--font-display);
+      font-size: 2.1rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+      margin-bottom: 0.6rem;
+      text-shadow: 0 2px 15px rgba(0, 0, 0, 0.6);
+    }
+
+    .welcome-subtitle {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 2rem;
+      max-width: 340px;
+    }
+
+    .welcome-card-form {
+      width: 100%;
+      background: rgba(24, 13, 29, 0.75);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      text-align: left;
+      margin-bottom: 2rem;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .form-header-group {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .form-header-icon {
+      color: var(--color-gold);
+    }
+
+    .form-header-group h2 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .form-desc {
+      font-size: 0.82rem;
+      color: var(--text-subtle);
+      line-height: 1.4;
+      margin-bottom: 1.25rem;
+    }
+
+    .input-field-block {
+      margin-bottom: 1rem;
+    }
+
+    .input-field-block:last-child {
+      margin-bottom: 0;
+    }
+
+    .input-field-block label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.45rem;
+      letter-spacing: 0.02em;
+    }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrapper svg {
+      position: absolute;
+      left: 1rem;
+      width: 18px;
+      height: 18px;
+      color: var(--color-rose);
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    .input-text {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1.5px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-sm);
+      padding: 0.85rem 1rem 0.85rem 2.75rem;
+      color: #fff;
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      font-weight: 500;
+      outline: none;
+      transition: all 0.25s ease;
+    }
+
+    .input-text:focus {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 15px rgba(225, 29, 72, 0.3);
+      background: rgba(18, 7, 21, 0.95);
+    }
+
+    .btn-start-game {
+      width: 100%;
+      background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+      color: #fff;
+      border: none;
+      padding: 1.1rem 1.5rem;
+      border-radius: 100px;
+      font-family: var(--font-sans);
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      box-shadow: 0 10px 30px rgba(225, 29, 72, 0.45);
+      transition: all 0.3s var(--transition-smooth);
+    }
+
+    .btn-start-game:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 15px 40px rgba(225, 29, 72, 0.65);
+    }
+
+    /* ==========================================================================
+       SCREEN 2 : VERTICAL CATEGORY SELECTION
+       ========================================================================== */
+    .category-select-container {
+      max-width: 520px;
+      margin: 0 auto;
+      width: 100%;
+      padding: 1.5rem 1.25rem 2.5rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cat-select-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.2rem;
+    }
+
+    .btn-back-link {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      padding: 0.45rem 0.9rem;
+      border-radius: 100px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.2s;
+    }
+
+    .btn-back-link:hover {
+      background: rgba(225, 29, 72, 0.2);
+      color: #fff;
+    }
+
+    .cat-select-header {
+      text-align: left;
+      margin-bottom: 1.25rem;
+    }
+
+    .cat-select-header h2 {
+      font-family: var(--font-display);
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 0.3rem;
+    }
+
+    .cat-select-header p {
+      font-size: 0.85rem;
+      color: var(--text-subtle);
+    }
+
+    .select-all-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(24, 13, 29, 0.5);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.6rem 1rem;
+      margin-bottom: 1rem;
+      font-size: 0.82rem;
+    }
+
+    .select-all-btn {
+      background: transparent;
+      border: none;
+      color: var(--color-gold);
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.82rem;
+      text-decoration: underline;
+    }
+
+    .vertical-categories-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .vertical-cat-card {
+      position: relative;
+      background: rgba(20, 9, 24, 0.75);
+      backdrop-filter: blur(12px);
+      border-radius: var(--radius-md);
+      padding: 1.1rem 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      border: 1.5px solid transparent;
+    }
+
+    .vertical-cat-card.cat-1 { border-color: var(--cat1-border); background: linear-gradient(135deg, rgba(244, 63, 94, 0.12) 0%, rgba(20, 9, 24, 0.85) 100%); }
+    .vertical-cat-card.cat-2 { border-color: var(--cat2-border); background: linear-gradient(135deg, rgba(225, 29, 72, 0.12) 0%, rgba(20, 9, 24, 0.85) 100%); }
+    .vertical-cat-card.cat-3 { border-color: var(--cat3-border); background: linear-gradient(135deg, rgba(245, 158, 11, 0.12) 0%, rgba(20, 9, 24, 0.85) 100%); }
+    .vertical-cat-card.cat-4 { border-color: var(--cat4-border); background: linear-gradient(135deg, rgba(168, 85, 247, 0.12) 0%, rgba(20, 9, 24, 0.85) 100%); }
+    .vertical-cat-card.cat-5 { border-color: var(--cat5-border); background: linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(20, 9, 24, 0.85) 100%); }
+
+    .vertical-cat-card.unchecked {
+      opacity: 0.45;
+      border-color: rgba(255, 255, 255, 0.08) !important;
+      background: rgba(18, 8, 22, 0.4) !important;
+    }
+
+    .cat-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .cat-checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .custom-checkbox {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .cat-1 .custom-checkbox { background: #f43f5e; color: #fff; }
+    .cat-2 .custom-checkbox { background: #e11d48; color: #fff; }
+    .cat-3 .custom-checkbox { background: #f59e0b; color: #110515; }
+    .cat-4 .custom-checkbox { background: #a855f7; color: #fff; }
+    .cat-5 .custom-checkbox { background: #6366f1; color: #fff; }
+
+    .unchecked .custom-checkbox {
+      background: rgba(255, 255, 255, 0.1) !important;
+      color: transparent !important;
+    }
+
+    .cat-card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .cat-range-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.25rem 0.65rem;
+      border-radius: 100px;
+      background: rgba(0, 0, 0, 0.4);
+      color: var(--text-muted);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      white-space: nowrap;
+    }
+
+    .cat-card-desc {
+      font-size: 0.85rem;
+      color: #e2d4e8;
+      line-height: 1.4;
+      padding-left: 2rem;
+    }
+
+    .cat-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-left: 2rem;
+      margin-top: 0.2rem;
+    }
+
+    .cat-intensity-display {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.78rem;
+      color: var(--text-subtle);
+    }
+
+    .btn-only-this {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.35rem 0.8rem;
+      border-radius: 100px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      transition: all 0.2s ease;
+    }
+
+    .btn-only-this:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: #fff;
+    }
+
+    .btn-confirm-categories {
+      width: 100%;
+      background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+      color: #fff;
+      border: none;
+      padding: 1.1rem 1.5rem;
+      border-radius: 100px;
+      font-family: var(--font-sans);
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      box-shadow: 0 10px 30px rgba(225, 29, 72, 0.45);
+      transition: all 0.3s var(--transition-smooth);
+    }
+
+    /* ==========================================================================
+       WHO STARTS ROULETTE MODAL
+       ========================================================================== */
+    .draw-roulette-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 3, 8, 0.88);
+      backdrop-filter: blur(12px);
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .draw-roulette-modal.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .roulette-window {
+      background: linear-gradient(160deg, #240f28 0%, #15091a 100%);
+      border: 1.5px solid var(--border-glow);
+      border-radius: var(--radius-xl);
+      padding: 2.2rem 1.5rem;
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.9), 0 0 50px rgba(225, 29, 72, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .roulette-icon {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      background: rgba(225, 29, 72, 0.2);
+      border: 2px solid var(--color-gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 0 25px rgba(251, 191, 36, 0.35);
+      animation: spinDice 2s infinite ease-in-out;
+    }
+
+    @keyframes spinDice {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(1.1); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+
+    .roulette-title {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--color-gold);
+      margin-bottom: 0.5rem;
+      font-weight: 700;
+    }
+
+    .roulette-name-display {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 800;
+      color: #fff;
+      min-height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0.5rem 0 1.25rem;
+      text-shadow: 0 0 20px rgba(225, 29, 72, 0.8);
+    }
+
+    .roulette-status-text {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+      min-height: 24px;
+    }
+
+    .btn-launch-board {
+      background: linear-gradient(135deg, #e11d48, #be123c);
+      color: #fff;
+      border: none;
+      padding: 0.9rem 1.8rem;
+      border-radius: 100px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* ==========================================================================
+       SCREEN 3 : MAIN GAME CARD PAGE (Matching User's Mockup)
+       ========================================================================== */
+    .game-container {
+      max-width: 480px;
+      margin: 0 auto;
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: 1rem 1.25rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Top bar info (Player Turn) */
+    .game-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.25rem 0 0.75rem;
+    }
+
+    .top-turn-pill {
+      background: rgba(24, 13, 29, 0.8);
+      border: 1px solid var(--border-glow);
+      border-radius: 100px;
+      padding: 0.35rem 0.85rem;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      cursor: pointer;
+    }
+
+    .top-turn-pill strong {
+      color: var(--color-gold-light);
+    }
+
+    .top-deck-count {
+      font-size: 0.8rem;
+      color: var(--text-subtle);
+      font-weight: 600;
+    }
+
+    /* 3D Interactive Card Stage */
+    .card-stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1200px;
+      padding: 0.5rem 0;
+    }
+
+    .interactive-card-frame {
+      position: relative;
+      width: 100%;
+      height: 490px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 420px) {
+      .interactive-card-frame {
+        height: 450px;
+      }
+    }
+
+    .card-flipper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.75s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .card-flipper.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-flipper.dealing {
+      animation: dealCardAnim 0.6s ease-out;
+    }
+
+    @keyframes dealCardAnim {
+      0% { transform: translateY(-50px) scale(0.92) rotate(-4deg); opacity: 0.5; }
+      60% { transform: translateY(6px) scale(1.02) rotate(1deg); }
+      100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    /* CARD FACES */
+    .card-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: var(--radius-xl);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    /* --- FRONT FACE (Exact visual matching mockup) --- */
+    .card-front-mockup {
+      background: radial-gradient(circle at 50% 0%, #300c25 0%, #150719 60%, #1b0716 100%);
+      border-radius: var(--radius-xl);
+      border: 1.8px solid rgba(244, 63, 94, 0.5);
+      box-shadow: 0 0 35px rgba(225, 29, 72, 0.25), inset 0 0 20px rgba(0, 0, 0, 0.6);
+      transform: rotateY(180deg);
+      padding: 1.4rem 1.3rem;
+    }
+
+    /* Card Top Header */
+    .card-mockup-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      z-index: 2;
+    }
+
+    .card-cat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.4rem 0.85rem;
+      border-radius: 100px;
+      background: rgba(225, 29, 72, 0.2);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .cat-bullet-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #f43f5e;
+      box-shadow: 0 0 8px #f43f5e;
+    }
+
+    .card-header-right {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .card-number-tag {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      color: var(--color-gold);
+      font-weight: 800;
+      font-size: 0.82rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 100px;
+    }
+
+    .card-fav-icon-btn {
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.4);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .card-fav-icon-btn.favorited {
+      color: var(--color-primary-glow);
+    }
+    .card-fav-icon-btn.favorited svg {
+      fill: var(--color-primary);
+    }
+
+    /* Card Center Body */
+    .card-mockup-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 1.5rem 0.5rem;
+      gap: 1.5rem;
+      position: relative;
+      z-index: 2;
+    }
+
+    .card-main-action-text {
+      font-family: var(--font-sans);
+      font-size: 1.35rem;
+      font-weight: 700;
+      line-height: 1.45;
+      color: #ffffff;
+      max-width: 320px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+    }
+
+    .btn-start-card-action {
+      background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+      color: #fff;
+      border: none;
+      padding: 0.85rem 1.7rem;
+      border-radius: 100px;
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      box-shadow: 0 8px 25px rgba(225, 29, 72, 0.5);
+      transition: all 0.25s var(--transition-smooth);
+    }
+
+    .btn-start-card-action:hover {
+      transform: scale(1.04);
+      box-shadow: 0 10px 30px rgba(225, 29, 72, 0.7);
+    }
+
+    /* Card Bottom Row */
+    .card-mockup-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      z-index: 2;
+      padding-top: 0.5rem;
+    }
+
+    .card-footer-intensity {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 1rem;
+    }
+
+    .heart-icon-slot {
+      opacity: 0.2;
+      color: #fff;
+    }
+    .heart-icon-slot.filled {
+      opacity: 1;
+      color: #f43f5e;
+      text-shadow: 0 0 6px rgba(244, 63, 94, 0.6);
+    }
+
+    .card-duration-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.35rem 0.8rem;
+      border-radius: 100px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(234, 179, 8, 0.4);
+      color: var(--color-gold);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    /* --- BACK FACE (Cover) --- */
+    .card-back-mockup {
+      background: linear-gradient(145deg, #1d0a20 0%, #110515 50%, #290d23 100%);
+      border: 2px solid rgba(234, 179, 8, 0.35);
+      border-radius: var(--radius-xl);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+    }
+
+    .card-back-pattern {
+      position: absolute;
+      inset: 0;
+      opacity: 0.08;
+      background-image: radial-gradient(var(--color-gold) 1.5px, transparent 1.5px), radial-gradient(var(--color-primary) 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+      pointer-events: none;
+    }
+
+    .back-emblem {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      border: 2px solid var(--color-gold);
+      background: radial-gradient(circle, rgba(136, 19, 55, 0.4) 0%, rgba(15, 7, 18, 0.9) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1.5rem;
+      box-shadow: 0 0 30px rgba(234, 179, 8, 0.25);
+    }
+
+    /* ==========================================================================
+       BOTTOM CONTROLS BAR
+       ========================================================================== */
+    .bottom-controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      width: 100%;
+      padding-top: 0.5rem;
+    }
+
+    .round-nav-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: rgba(24, 13, 29, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .round-nav-btn:hover {
+      background: rgba(225, 29, 72, 0.2);
+      border-color: var(--color-primary);
+      transform: scale(1.05);
+    }
+
+    .round-nav-btn.gold-btn {
+      border-color: rgba(234, 179, 8, 0.35);
+      color: var(--color-gold);
+      background: rgba(234, 179, 8, 0.1);
+    }
+
+    .round-nav-btn.gold-btn:hover {
+      background: rgba(234, 179, 8, 0.25);
+      border-color: var(--color-gold);
+    }
+
+    .main-draw-card-btn {
+      flex: 1;
+      height: 52px;
+      background: linear-gradient(135deg, #f43f5e 0%, #e11d48 50%, #be123c 100%);
+      color: #fff;
+      border: none;
+      border-radius: 100px;
+      font-family: var(--font-sans);
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      box-shadow: 0 8px 25px rgba(225, 29, 72, 0.45);
+      transition: all 0.25s var(--transition-smooth);
+    }
+
+    .main-draw-card-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(225, 29, 72, 0.65);
+    }
+
+    .main-draw-card-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* ==========================================================================
+       FLOATING ACTION TIMER WIDGET (WITH ACOUSTIC GUITAR SOUNDWAVE)
+       ========================================================================== */
+    .timer-widget {
+      position: fixed;
+      bottom: 5.5rem;
+      right: 1.25rem;
+      background: rgba(24, 13, 29, 0.95);
+      backdrop-filter: blur(16px);
+      border: 1.5px solid var(--color-gold);
+      border-radius: var(--radius-lg);
+      padding: 0.75rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7), 0 0 25px rgba(234, 179, 8, 0.3);
+      z-index: 100;
+      transition: all 0.3s ease;
+      transform: translateY(120%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .timer-widget.active {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .timer-circle {
+      position: relative;
+      width: 46px;
+      height: 46px;
+    }
+
+    .timer-circle svg {
+      transform: rotate(-90deg);
+      width: 46px;
+      height: 46px;
+    }
+
+    .timer-circle-bg {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.1);
+      stroke-width: 4;
+    }
+
+    .timer-circle-progress {
+      fill: none;
+      stroke: var(--color-gold);
+      stroke-width: 4;
+      stroke-linecap: round;
+      stroke-dasharray: 119.4;
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 1s linear;
+    }
+
+    .timer-digits {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .timer-music-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .music-badge {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      color: var(--color-gold-light);
+      font-weight: 700;
+    }
+
+    .guitar-wave {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 12px;
+    }
+
+    .guitar-wave span {
+      width: 2px;
+      background: var(--color-gold);
+      border-radius: 2px;
+      animation: waveAnim 1.2s infinite ease-in-out;
+    }
+
+    .guitar-wave span:nth-child(1) { height: 4px; animation-delay: 0.1s; }
+    .guitar-wave span:nth-child(2) { height: 10px; animation-delay: 0.3s; }
+    .guitar-wave span:nth-child(3) { height: 7px; animation-delay: 0.2s; }
+    .guitar-wave span:nth-child(4) { height: 12px; animation-delay: 0.4s; }
+
+    .timer-widget.paused .guitar-wave span {
+      animation-play-state: paused;
+      opacity: 0.4;
+    }
+
+    @keyframes waveAnim {
+      0%, 100% { transform: scaleY(0.4); }
+      50% { transform: scaleY(1.1); }
+    }
+
+    .timer-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .timer-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: var(--text-muted);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .timer-btn:hover {
+      background: var(--color-primary);
+      color: #fff;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 3, 8, 0.78);
+      backdrop-filter: blur(8px);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-window {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-glow);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 580px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 40px rgba(225, 29, 72, 0.2);
+      transform: scale(0.94) translateY(15px);
+      transition: transform 0.3s var(--transition-smooth);
+      overflow: hidden;
+    }
+
+    .modal-backdrop.open .modal-window {
+      transform: scale(1) translateY(0);
+    }
+
+    .modal-header {
+      padding: 1.1rem 1.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .modal-header h3 {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .modal-close-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-subtle);
+      cursor: pointer;
+      padding: 0.3rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+    }
+
+    .modal-body {
+      padding: 1.2rem 1.4rem;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .card-list-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1rem;
+      margin-bottom: 0.7rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      transition: all 0.2s ease;
+    }
+
+    .card-list-item:hover {
+      background: rgba(225, 29, 72, 0.1);
+      border-color: var(--color-primary);
+      transform: translateX(4px);
+    }
+
+    .card-list-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--color-gold);
+    }
+
+    .card-list-title {
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-subtle);
+    }
+
+    /* Toast Notification */
+    .toast-msg {
+      position: fixed;
+      top: 1.25rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(-30px);
+      background: rgba(24, 13, 29, 0.95);
+      border: 1px solid var(--color-primary);
+      color: #fff;
+      padding: 0.6rem 1.2rem;
+      border-radius: 100px;
+      font-size: 0.82rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7), var(--shadow-glow);
+      z-index: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s var(--transition-smooth);
+    }
+
+    .toast-msg.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Background Ambient Particles -->
+  <canvas id="particles-canvas"></canvas>
+  <div class="background-decor"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast-msg">Notification</div>
+
+  <!-- ==========================================================================
+       SCREEN 1 : WELCOME & NAMES SETUP
+       ========================================================================== -->
+  <div id="welcomeScreen" class="screen-view active">
+    <div class="welcome-container">
+      <div class="welcome-heart-badge">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+      </div>
+
+      <h1 class="welcome-title">Intimité & Défi</h1>
+      <p class="welcome-subtitle">Le jeu de cartes romantique & passionné pour pimenter votre couple.</p>
+
+      <div class="welcome-card-form">
+        <div class="form-header-group">
+          <svg class="form-header-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <h2>Entrez vos prénoms</h2>
+        </div>
+        <p class="form-desc">Personnalisez votre session de jeu pour alterner les rôles et défis à tour de rôle.</p>
+
+        <div class="input-field-block">
+          <label for="player1Input">Premier partenaire (ex: Jean)</label>
+          <div class="input-wrapper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <input type="text" id="player1Input" class="input-text" placeholder="Jean" autocomplete="off" maxlength="20" value="Jean">
+          </div>
+        </div>
+
+        <div class="input-field-block">
+          <label for="player2Input">Second partenaire (ex: Jeanne)</label>
+          <div class="input-wrapper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <input type="text" id="player2Input" class="input-text" placeholder="Jeanne" autocomplete="off" maxlength="20" value="Jeanne">
+          </div>
+        </div>
+      </div>
+
+      <button id="goToCategoriesBtn" class="btn-start-game">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="5 3 19 12 5 21 5 3"></polygon>
+        </svg>
+        <span>Choisir les catégories</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       SCREEN 2 : VERTICAL CATEGORY SELECTION
+       ========================================================================== -->
+  <div id="categorySelectScreen" class="screen-view">
+    <div class="category-select-container">
+      <div class="cat-select-top-bar">
+        <button id="backToNamesBtn" class="btn-back-link">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span>Modifier les prénoms</span>
+        </button>
+        <span id="selectedCardsTotal" style="font-size: 0.8rem; font-weight: 700; color: var(--color-gold);">100 cartes sélectionnées</span>
+      </div>
+
+      <div class="cat-select-header">
+        <h2>Choisissez vos catégories</h2>
+        <p>Sélectionnez une ou plusieurs intensités selon vos envies pour cette soirée.</p>
+      </div>
+
+      <div class="select-all-bar">
+        <span>Mix personnalisé pour <strong id="coupleNamesBanner" style="color:#fff;">Jean & Jeanne</strong></span>
+        <button id="toggleAllCategoriesBtn" class="select-all-btn">Tout désélectionner</button>
+      </div>
+
+      <div class="vertical-categories-list">
+        <div class="vertical-cat-card cat-1" data-cat-id="1">
+          <div class="cat-card-header">
+            <div class="cat-checkbox-group">
+              <div class="custom-checkbox">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </div>
+              <span class="cat-card-title">Romantisme & Regards</span>
+            </div>
+            <span class="cat-range-badge">Cartes 1 à 20</span>
+          </div>
+          <p class="cat-card-desc">Regard, douceur, mots doux et complicité tendre</p>
+          <div class="cat-card-footer">
+            <div class="cat-intensity-display">
+              <span>Intensité :</span>
+              <span class="cat-intensity-hearts">💖</span>
+            </div>
+            <button class="btn-only-this" data-only-cat="1">
+              <span>▶ Seulement celle-ci</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="vertical-cat-card cat-2" data-cat-id="2">
+          <div class="cat-card-header">
+            <div class="cat-checkbox-group">
+              <div class="custom-checkbox">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </div>
+              <span class="cat-card-title">Baisers & Caresses</span>
+            </div>
+            <span class="cat-range-badge">Cartes 21 à 40</span>
+          </div>
+          <p class="cat-card-desc">Baisers passionnés, effleurements et frissons</p>
+          <div class="cat-card-footer">
+            <div class="cat-intensity-display">
+              <span>Intensité :</span>
+              <span class="cat-intensity-hearts">💋 💋</span>
+            </div>
+            <button class="btn-only-this" data-only-cat="2">
+              <span>▶ Seulement celle-ci</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="vertical-cat-card cat-3" data-cat-id="3">
+          <div class="cat-card-header">
+            <div class="cat-checkbox-group">
+              <div class="custom-checkbox">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </div>
+              <span class="cat-card-title">Massages & Effeuillage</span>
+            </div>
+            <span class="cat-range-badge">Cartes 41 à 60</span>
+          </div>
+          <p class="cat-card-desc">Détente, strip-tease, yeux bandés et sensualité</p>
+          <div class="cat-card-footer">
+            <div class="cat-intensity-display">
+              <span>Intensité :</span>
+              <span class="cat-intensity-hearts">🕯️ 🕯️ 🕯️</span>
+            </div>
+            <button class="btn-only-this" data-only-cat="3">
+              <span>▶ Seulement celle-ci</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="vertical-cat-card cat-4" data-cat-id="4">
+          <div class="cat-card-header">
+            <div class="cat-checkbox-group">
+              <div class="custom-checkbox">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </div>
+              <span class="cat-card-title">Taquineries & Sensations</span>
+            </div>
+            <span class="cat-range-badge">Cartes 61 à 80</span>
+          </div>
+          <p class="cat-card-desc">Montée en pression, taquineries et désir intense</p>
+          <div class="cat-card-footer">
+            <div class="cat-intensity-display">
+              <span>Intensité :</span>
+              <span class="cat-intensity-hearts">🪶 🪶 🪶 🪶</span>
+            </div>
+            <button class="btn-only-this" data-only-cat="4">
+              <span>▶ Seulement celle-ci</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="vertical-cat-card cat-5" data-cat-id="5">
+          <div class="cat-card-header">
+            <div class="cat-checkbox-group">
+              <div class="custom-checkbox">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </div>
+              <span class="cat-card-title">Intimité Avancée</span>
+            </div>
+            <span class="cat-range-badge">Cartes 81 à 100</span>
+          </div>
+          <p class="cat-card-desc">Placer l'intimité au cœur de la connexion totale</p>
+          <div class="cat-card-footer">
+            <div class="cat-intensity-display">
+              <span>Intensité :</span>
+              <span class="cat-intensity-hearts">🔥 🔥 🔥 🔥 🔥</span>
+            </div>
+            <button class="btn-only-this" data-only-cat="5">
+              <span>▶ Seulement celle-ci</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <button id="launchGameFromCategoriesBtn" class="btn-confirm-categories">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="5 3 19 12 5 21 5 3"></polygon>
+        </svg>
+        <span id="launchBtnLabel">Lancer la partie (100 cartes)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       WHO STARTS ROULETTE MODAL
+       ========================================================================== -->
+  <div id="whoStartsModal" class="draw-roulette-modal">
+    <div class="roulette-window">
+      <div class="roulette-icon">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+          <circle cx="7" cy="7" r="1.5" fill="currentColor"></circle>
+          <circle cx="17" cy="17" r="1.5" fill="currentColor"></circle>
+          <circle cx="7" cy="17" r="1.5" fill="currentColor"></circle>
+          <circle cx="17" cy="7" r="1.5" fill="currentColor"></circle>
+          <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
+        </svg>
+      </div>
+
+      <div class="roulette-title">🎲 Tirage au sort du premier joueur</div>
+      <div id="rouletteName" class="roulette-name-display">...</div>
+      <div id="rouletteStatus" class="roulette-status-text">Le destin choisit qui commence...</div>
+
+      <button id="confirmStartBtn" class="btn-launch-board">
+        <span>C'est parti !</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+          <polyline points="12 5 19 12 12 19"></polyline>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       SCREEN 3 : MAIN GAME CARD PAGE (Exact Mockup)
+       ========================================================================== -->
+  <div id="gameScreen" class="screen-view">
+    <div class="game-container">
+      
+      <!-- Top info bar -->
+      <div class="game-top-bar">
+        <div class="top-turn-pill" id="turnIndicatorBadge" title="Cliquez pour alterner le joueur">
+          <span>👤 Tour de :</span>
+          <strong id="activePlayerName">Jean</strong>
+        </div>
+        <div class="top-deck-count">
+          <span>Cartes : <strong id="remainingCounter" style="color:#fff;">100</strong>/<span id="totalDeckCounter">100</span></span>
+        </div>
+      </div>
+
+      <!-- 3D Card Interactive Stage -->
+      <div class="card-stage">
+        <div class="interactive-card-frame" id="cardContainer" title="Cliquez pour retourner la carte">
+          <div class="card-flipper" id="cardFlipper">
+            
+            <!-- BACK FACE -->
+            <div class="card-face card-back-mockup">
+              <div class="card-back-pattern"></div>
+              <div class="back-emblem">
+                <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="var(--color-gold)" stroke-width="1.8">
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </svg>
+              </div>
+              <div style="z-index:2;">
+                <h2 style="font-family: var(--font-display); color: #fff; font-size: 1.4rem; margin-bottom: 0.35rem;">Intimité & Défi</h2>
+                <p style="font-size: 0.82rem; color: var(--text-muted);">Touchez pour découvrir votre action complice</p>
+              </div>
+              <div style="z-index:2; font-size: 0.75rem; color: var(--color-gold); padding: 0.4rem 0.9rem; background: rgba(234, 179, 8, 0.12); border-radius: 100px; border: 1px solid var(--border-gold);">
+                ✨ Cliquez sur "Choisir une carte"
+              </div>
+            </div>
+
+            <!-- FRONT FACE (EXACT MATCH TO SCREENSHOT) -->
+            <div class="card-face card-front-mockup" id="cardFront">
+              
+              <!-- Card Header -->
+              <div class="card-mockup-header">
+                <div class="card-cat-badge" id="cardCatBadge">
+                  <span class="cat-bullet-dot" id="catBulletDot"></span>
+                  <span id="cardCategoryName">Baisers & Caresses</span>
+                </div>
+
+                <div class="card-header-right">
+                  <span class="card-number-tag" id="cardNumberTag">#28</span>
+                  <button class="card-fav-icon-btn" id="cardFavBtn" title="Ajouter aux favoris">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Card Body (Action Text & Action CTA Button) -->
+              <div class="card-mockup-body">
+                <p class="card-main-action-text" id="cardActionText">
+                  Donne un baiser langoureux et passionné de 45 secondes à ton/ta partenaire.
+                </p>
+
+                <button class="btn-start-card-action" id="cardStartActionBtn">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                  </svg>
+                  <span id="cardActionBtnLabel">Démarrer l'action</span>
+                </button>
+              </div>
+
+              <!-- Card Footer (Intensity & Duration) -->
+              <div class="card-mockup-footer">
+                <div class="card-footer-intensity" id="cardIntensityHearts">
+                  <span class="heart-icon-slot filled">♥</span>
+                  <span class="heart-icon-slot filled">♥</span>
+                  <span class="heart-icon-slot">♥</span>
+                  <span class="heart-icon-slot">♥</span>
+                  <span class="heart-icon-slot">♥</span>
+                </div>
+
+                <div class="card-duration-badge" id="cardDurationBadge">
+                  <span>⏱</span>
+                  <span id="cardDurationText">45 sec</span>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Controls Bar -->
+      <div class="bottom-controls-bar">
+        <button id="bottomBackBtn" class="round-nav-btn" title="Retour aux catégories">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+
+        <button id="bottomDrawCardBtn" class="main-draw-card-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="16 3 21 3 21 8"></polyline>
+            <line x1="4" y1="20" x2="21" y2="3"></line>
+            <polyline points="21 16 21 21 16 21"></polyline>
+            <line x1="15" y1="15" x2="21" y2="21"></line>
+            <line x1="4" y1="4" x2="9" y2="9"></line>
+          </svg>
+          <span id="bottomDrawBtnText">Choisir une carte</span>
+        </button>
+
+        <button id="bottomTimerBtn" class="round-nav-btn gold-btn" title="Minuteur / Chronomètre avec guitare acoustique">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8z"/>
+            <path d="M13 7h-2v6l4.5 2.7.9-1.5-3.4-2V7z"/>
+            <path d="M10 0h4v2h-4z"/>
+          </svg>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Floating Action Timer Widget (With Acoustic Guitar Visualizer) -->
+  <div class="timer-widget" id="timerWidget">
+    <div class="timer-circle">
+      <svg>
+        <circle class="timer-circle-bg" cx="23" cy="23" r="19"></circle>
+        <circle class="timer-circle-progress" id="timerProgressRing" cx="23" cy="23" r="19"></circle>
+      </svg>
+      <div class="timer-digits" id="timerTimeText">45</div>
+    </div>
+
+    <div class="timer-music-info">
+      <div class="music-badge">
+        <span>🎸</span>
+        <span>Guitare acoustique</span>
+      </div>
+      <div class="guitar-wave" id="guitarWaveAnim">
+        <span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+
+    <div class="timer-controls">
+      <button class="timer-btn" id="timerPlayPauseBtn" title="Pause / Reprendre">
+        <svg id="timerPlayIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="5 3 19 12 5 21 5 3"></polygon>
+        </svg>
+        <svg id="timerPauseIcon" style="display:none;" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="6" y="4" width="4" height="16"></rect>
+          <rect x="14" y="4" width="4" height="16"></rect>
+        </svg>
+      </button>
+      <button class="timer-btn" id="timerCloseBtn" title="Fermer">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Favorites Modal -->
+  <div class="modal-backdrop" id="favoritesModal">
+    <div class="modal-window">
+      <div class="modal-header">
+        <h3>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--color-primary)" stroke="var(--color-primary)" stroke-width="2">
+            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+          </svg>
+          Mes Coups de Cœur (<span id="favoritesCount">0</span>)
+        </h3>
+        <button class="modal-close-btn" data-close="favoritesModal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" id="favoritesListContainer"></div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       DATASET: 100 INTIMACY CARDS (20 PER CATEGORY)
+       ========================================================================== -->
+  <script>
+    const CARDS_DATA = [
+      // CATÉGORIE 1 : ROMANTISME & REGARDS (Cartes 1 à 20)
+      { id: 1, category: 1, categoryName: "Romantisme & Regards", level: 1, type: "Connexion Visuelle", title: "Le Miroir de l'Âme", action: "Regardez-vous droit dans les yeux pendant 60 secondes sans prononcer un seul mot.", tip: "Laissez émerger vos émotions et accueillez le sourire sans détourner le regard.", duration: 60 },
+      { id: 2, category: 1, categoryName: "Romantisme & Regards", level: 1, type: "Souvenir Ému", title: "Le Premier Instant", action: "Raconte à ton/ta partenaire le souvenir exact de la première fois où tu as posé les yeux sur lui/elle.", tip: "Mentionne ce que tu as ressenti intérieurement à cet instant précis.", duration: 45 },
+      { id: 3, category: 1, categoryName: "Romantisme & Regards", level: 1, type: "Compliment Sincère", title: "Trois Merveilles", action: "Cite 3 détails physiques et 3 traits de caractère que tu trouves irrésistibles chez ton/ta partenaire.", tip: "Prends le temps de regarder chaque détail que tu mentionnes.", duration: 45 },
+      { id: 4, category: 1, categoryName: "Romantisme & Regards", level: 1, type: "Harmonie Tactile", title: "Le Cœur à l'Unisson", action: "Pose ta main sur la poitrine de ton/ta partenaire, sens son cœur et respirez au même rythme pendant 1 minute.", tip: "Fermez les yeux et concentrez-vous uniquement sur vos souffles accordés.", duration: 60 },
+      { id: 5, category: 1, categoryName: "Romantisme & Regards", level: 1, type: "Danse Sensuelle", title: "La Valse Lente", action: "Mettez-vous debout, enlacez-vous étroitement et dansez lentement ensemble pendant 2 minutes.", tip: "Même sans musique, laissez le rythme de vos corps guider vos pas.", duration: 120 },
+      { id: 6, category: 1, categoryName: "Romantisme & Regards", level: 1, type: "Confidence Secrète", title: "Le Trésor Inavoué", action: "Révèle un compliment intime que tu penses très souvent sans jamais oser le formuler à voix haute.", tip: "Parle avec le cœur, sans filtre ni retenue.", duration: 45 },
+      { id: 7, category: 1, categoryName: "Romantisme & Regards", level: 1, type: "Étreinte Profonde", title: "Le Refuge Éternel", action: "Serrez-vous dans les bras l'un de l'autre très fort pendant 90 secondes en relâchant vos tensions.", tip: "Ressentez la sécurité et l'apaisement de cette étreinte.", duration: 90 },
+      { id: 8, category: 1, categoryName: "Romantisme & Regards", level: 1, type: "Geste Délicat", title: "L'Hommage des Doigts", action: "Prends la main de ton/ta partenaire et embrasse chaque doigt un par un avec une infinie tendresse.", tip: "Regarde ses yeux après avoir embrassé chaque doigt.", duration: 45 },
+      { id: 9, category: 1, categoryName: "Romantisme & Regards", level: 1, type: "Projection Amoureuse", title: "Dans 5 Ans", action: "Décris à ton/ta partenaire un moment de bonheur parfait que tu imagines pour vous deux dans les années futures.", tip: "Sois précis(e) sur le décor et vos sentiments.", duration: 60 },
+      { id: 10, category: 1, categoryName: "Romantisme & Regards", level: 1, type: "Code Secret", title: "Le Mot Complice", action: "Inventez ensemble un mot ou un geste discret pour signifier 'J'ai envie de toi' en public.", tip: "Choisissez quelque chose de subtil que vous seuls comprendrez.", duration: 45 },
+      { id: 11, category: 1, categoryName: "Romantisme & Regards", level: 1, type: "Effleurement Doux", title: "La Caresse du Visage", action: "Trace délicatement les contours du visage de ton/ta partenaire avec le bout de tes doigts en le regardant.", tip: "Suis les sourcils, les pommettes et le dessin des lèvres.", duration: 45 },
+      { id: 12, category: 1, categoryName: "Romantisme & Regards", level: 1, type: "Nostalgie Passionnée", title: "Le Baiser Inoubliable", action: "Raconte quel a été le baiser le plus marquant et électrisant de votre histoire d'amour.", tip: "Rappelez-vous le lieu et l'intensité de ce baiser.", duration: 60 },
+      { id: 13, category: 1, categoryName: "Romantisme & Regards", level: 1, type: "Fierté Amoureuse", title: "Pourquoi Toi ?", action: "Explique à ton/ta partenaire ce qui te rend le plus fier(e) de partager ta vie à ses côtés.", tip: "Mets en avant une qualité profonde qui t'inspire.", duration: 45 },
+      { id: 14, category: 1, categoryName: "Romantisme & Regards", level: 1, type: "Chaleur des Paumes", title: "L'Énergie Partagée", action: "Collez vos paumes l'une contre l'autre sans entrelacer les doigts, fermez les yeux et sentez la chaleur.", tip: "Concentrez-vous sur les micro-vibrations transmises.", duration: 60 },
+      { id: 15, category: 1, categoryName: "Romantisme & Regards", level: 1, type: "Jeu Complice", title: "Le Rire Silencieux", action: "Essaie de faire sourire ton/ta partenaire uniquement à travers des regards complices sans parler.", tip: "Le premier qui craque offre un doux baiser à l'autre.", duration: 45 },
+      { id: 16, category: 1, categoryName: "Romantisme & Regards", level: 1, type: "Mélodie Romantique", title: "Notre Chanson", action: "Fredonne ou récite les paroles d'une chanson qui évoque immédiatement votre amour.", tip: "Même quelques vers créent une intimité magique.", duration: 45 },
+      { id: 17, category: 1, categoryName: "Romantisme & Regards", level: 1, type: "Gratitude Intime", title: "Le Cadeau de Ta Présence", action: "Remercie ton/ta partenaire pour une attention récente chez lui/elle qui illumine tes journées.", tip: "La gratitude partagée renforce la connexion affective.", duration: 45 },
+      { id: 18, category: 1, categoryName: "Romantisme & Regards", level: 1, type: "Pacte Romantique", title: "Le Vœu de la Semaine", action: "Fais une promesse romantique que tu t'engages à réaliser pour ton/ta partenaire dans les 7 prochains jours.", tip: "Dîner aux chandelles, massage ou sortie surprise.", duration: 45 },
+      { id: 19, category: 1, categoryName: "Romantisme & Regards", level: 1, type: "Murmure Secret", title: "La Déclaration au Creux de l'Oreille", action: "Approche-toi tout près de son oreille et murmure 3 raisons profondes qui font que tu l'aimes.", tip: "Laisse ton souffle chaud effleurer sa peau.", duration: 45 },
+      { id: 20, category: 1, categoryName: "Romantisme & Regards", level: 1, type: "Regard Magnétique", title: "Le Baiser des Yeux", action: "Fixez-vous intensément pendant 30 secondes, puis terminez par un baiser lent sur le front.", tip: "Le baiser sur le front symbolise la tendresse infinie.", duration: 30 },
+
+      // CATÉGORIE 2 : BAISERS & CARESSES (Cartes 21 à 40)
+      { id: 21, category: 2, categoryName: "Baisers & Caresses", level: 2, type: "Baisers Délicats", title: "Le Baiser Papillon", action: "Dépose une pluie de baisers légers sur les paupières, les joues et le menton de ton/ta partenaire.", tip: "Garde les lèvres très souples et effleure sa peau.", duration: 45 },
+      { id: 22, category: 2, categoryName: "Baisers & Caresses", level: 2, type: "Zone Érogène", title: "Le Sentier du Cou", action: "Trace un chemin de baisers lents depuis le dessous de l'oreille jusqu'au creux de la clavicule.", tip: "Alterne baisers humides et légers souffles chauds.", duration: 60 },
+      { id: 23, category: 2, categoryName: "Baisers & Caresses", level: 2, type: "Frisson Sensoriel", title: "La Plume Digitale", action: "Effleure les avant-bras ou le dos de ton/ta partenaire avec l'extrême bout de tes ongles.", tip: "Effectue des mouvements très lents et sinueux.", duration: 60 },
+      { id: 24, category: 2, categoryName: "Baisers & Caresses", level: 2, type: "Baiser Passionné", title: "Le Baiser Interdit de Mains", action: "Échangez un baiser langoureux et passionné d'une minute sans avoir le droit d'utiliser vos mains.", tip: "Concentrez toute l'intensité uniquement sur vos lèvres.", duration: 60 },
+      { id: 25, category: 2, categoryName: "Baisers & Caresses", level: 2, type: "Parcours Envoûtant", title: "La Ligne de Feu", action: "Embrasse lentement ton/ta partenaire en partant du bas du ventre et en remontant jusqu'à son cou.", tip: "Prends ton temps à chaque centimètre.", duration: 60 },
+      { id: 26, category: 2, categoryName: "Baisers & Caresses", level: 2, type: "Contraste Thermique", title: "Le Souffle Chaud", action: "Pose tes lèvres sans appuyer au creux de son cou et expire longuement de l'air chaud avant d'embrasser.", tip: "Ressens le frisson instantané qui parcourt sa colonne.", duration: 45 },
+      { id: 27, category: 2, categoryName: "Baisers & Caresses", level: 2, type: "Exploration Corporelle", title: "Les 10 Baisers Éparpillés", action: "Donne 10 baisers sur 10 endroits différents de son corps sans jamais toucher ses lèvres.", tip: "Creux du coude, nuque, poignet, cheville...", duration: 60 },
+      { id: 28, category: 2, categoryName: "Baisers & Caresses", level: 2, type: "Baiser Langoureux", title: "Le Baiser Électrique", action: "Donne un baiser langoureux et passionné de 45 secondes à ton/ta partenaire.", tip: "Laissez monter la température seconde après seconde.", duration: 45 },
+      { id: 29, category: 2, categoryName: "Baisers & Caresses", level: 2, type: "Morsure Douce", title: "La Tentation Gourmande", action: "Mords très délicatement la lèvre inférieure de ton/ta partenaire, puis apaise-la d'un baiser doux.", tip: "Le contraste morsure/douceur est exquis.", duration: 30 },
+      { id: 30, category: 2, categoryName: "Baisers & Caresses", level: 2, type: "Anticipation Brûlante", title: "L'Effleurement à 1 Millimètre", action: "Approche tes lèvres à un seul millimètre de celles de l'autre pendant 30 secondes sans le toucher.", tip: "Sentez la chaleur de vos souffles et l'électricité de l'attente.", duration: 30 },
+      { id: 31, category: 2, categoryName: "Baisers & Caresses", level: 2, type: "Contact Continu", title: "La Caresse Ininterrompue", action: "Caresse le corps de ton/ta partenaire pendant 2 minutes sans jamais décoller tes mains de sa peau.", tip: "Passe des épaules aux hanches et aux bras fluidement.", duration: 120 },
+      { id: 32, category: 2, categoryName: "Baisers & Caresses", level: 2, type: "Ancrage Corporel", title: "Le Creux des Reins", action: "Glisse tes mains chaudes au creux des reins de ton/ta partenaire et presse doucement son bassin.", tip: "Échangez un regard complice pendant ce contact.", duration: 45 },
+      { id: 33, category: 2, categoryName: "Baisers & Caresses", level: 2, type: "Nuque Sensible", title: "Le Voile Écarté", action: "Écarte délicatement ses cheveux et dépose une succession de baisers chauds le long de sa nuque.", tip: "La nuque est très réceptive aux frissons.", duration: 60 },
+      { id: 34, category: 2, categoryName: "Baisers & Caresses", level: 2, type: "Étreinte Passionnée", title: "Doigts Entrelacés", action: "Entrelacez vos doigts et embrassez-vous passionnément en resserrant vos mains à chaque battement.", tip: "L'intensité des mains décuple le désir du baiser.", duration: 60 },
+      { id: 35, category: 2, categoryName: "Baisers & Caresses", level: 2, type: "Peau à Peau Doux", title: "Sous le Tissu", action: "Glisse tes mains sous le haut de ton/ta partenaire et caresse lentement la peau de son dos ou torse.", tip: "Savourez la texture et la chaleur de la peau nue.", duration: 60 },
+      { id: 36, category: 2, categoryName: "Baisers & Caresses", level: 2, type: "Montée en Puissance", title: "Le Baiser Crescendo", action: "Commencez par un baiser timide et augmentez progressivement la passion sur 1 minute entière.", tip: "Laissez monter la température seconde après seconde.", duration: 60 },
+      { id: 37, category: 2, categoryName: "Baisers & Caresses", level: 2, type: "Zone Sensible", title: "Le Frisson des Cuisses", action: "Pose tes mains sur les genoux de ton/ta partenaire et remonte lentement le long de ses cuisses.", tip: "Sois d'une infinie douceur pour susciter l'attente.", duration: 60 },
+      { id: 38, category: 2, categoryName: "Baisers & Caresses", level: 2, type: "Baiser Espiègle", title: "Le Baiser Voleur", action: "Surprends ton/ta partenaire en lui volant un baiser fougueux au moment où il/elle s'y attend le moins.", tip: "Prends son visage doucement entre tes deux mains.", duration: 30 },
+      { id: 39, category: 2, categoryName: "Baisers & Caresses", level: 2, type: "Contour des Lèvres", title: "Le Dessin de la Bouche", action: "Trace le contour des lèvres de ton/ta partenaire avec la pointe de ta langue avant de l'embrasser.", tip: "Un geste d'une sensualité absolue.", duration: 30 },
+      { id: 40, category: 2, categoryName: "Baisers & Caresses", level: 2, type: "Carte Blanche", title: "Le Baiser Sur-Mesure", action: "Demande à ton/ta partenaire de décrire le baiser de ses rêves et reproduis-le pendant 1 minute.", tip: "Écoute ses indications pour un plaisir personnalisé.", duration: 60 },
+
+      // CATÉGORIE 3 : MASSAGES & EFFEUILLAGE (Cartes 41 à 60)
+      { id: 41, category: 3, categoryName: "Massages & Effeuillage", level: 3, type: "Détente Nuque", title: "L'Oasis des Épaules", action: "Masse les épaules, le haut du dos et la nuque de ton/ta partenaire pendant 3 minutes avec fermeté.", tip: "Aide-le/la à relâcher toutes ses tensions.", duration: 180 },
+      { id: 42, category: 3, categoryName: "Massages & Effeuillage", level: 3, type: "Effeuillage Sensuel", title: "Le Premier Voile", action: "Retire un vêtement au choix de ton/ta partenaire avec lenteur, en plongeant ton regard dans le sien.", tip: "Prends tout ton temps pour apprécier ce dévoilement.", duration: 60 },
+      { id: 43, category: 3, categoryName: "Massages & Effeuillage", level: 3, type: "Massage des Mains", title: "La Paume d'Amour", action: "Applique une noisette de crème ou d'huile et masse chaque doigt et la paume de ton/ta partenaire.", tip: "Les mains concentrent une multitude de zones sensibles.", duration: 120 },
+      { id: 44, category: 3, categoryName: "Massages & Effeuillage", level: 3, type: "Séduction Visuelle", title: "La Danse Privée", action: "Fais une petite danse séduisante de 60 secondes devant ton/ta partenaire en le/la fixant du regard.", tip: "Joue avec tes mouvements et ton attitude complice.", duration: 60 },
+      { id: 45, category: 3, categoryName: "Massages & Effeuillage", level: 3, type: "Relaxation Pieds", title: "La Voûte Sensible", action: "Masse les pieds et la voûte plantaire de ton/ta partenaire avec de l'huile pendant 2 minutes.", tip: "Appuie délicatement avec tes pouces au centre du pied.", duration: 120 },
+      { id: 46, category: 3, categoryName: "Massages & Effeuillage", level: 3, type: "Défi Effeuillage", title: "L'Effeuillage aux Dents", action: "Retire une chaussette, un gant ou un accessoire de ton/ta partenaire uniquement avec tes dents.", tip: "Un jeu joueur, sensuel et complice.", duration: 60 },
+      { id: 47, category: 3, categoryName: "Massages & Effeuillage", level: 3, type: "Massage Dorsal", title: "La Rivière d'Huile", action: "Chauffe de l'huile entre tes mains et masse tout le long de sa colonne vertébrale avec fluidité.", tip: "Descends du cou jusqu'au bas du dos sans à-coups.", duration: 180 },
+      { id: 48, category: 3, categoryName: "Massages & Effeuillage", level: 3, type: "Effeuillage Alterné", title: "Le Duel du Déshabillage", action: "Chacun à votre tour, retirez une pièce de vêtement à l'autre en échangeant un baiser à chaque fois.", tip: "Poursuivez jusqu'à être en sous-vêtements.", duration: 90 },
+      { id: 49, category: 3, categoryName: "Massages & Effeuillage", level: 3, type: "Frisson Crânien", title: "L'Extase du Cuir Chevelu", action: "Glisse tes doigts dans les cheveux de ton/ta partenaire et effectue de petits cercles sur son cuir chevelu.", tip: "Procure un lâcher-prise immédiat et enivrant.", duration: 120 },
+      { id: 50, category: 3, categoryName: "Massages & Effeuillage", level: 3, type: "Effeuillage Aveugle", title: "Le Déshabillage à l'Aveugle", action: "Ferme les yeux et retire un vêtement à ton/ta partenaire en te guidant uniquement par le toucher.", tip: "Explore les boutons et tissus avec tes doigts.", duration: 60 },
+      { id: 51, category: 3, categoryName: "Massages & Effeuillage", level: 3, type: "Massage Décolleté/Torse", title: "Le Galbe Sensible", action: "Masse délicatement le torse ou le décolleté de ton/ta partenaire avec de larges cercles doux.", tip: "Adapte la pression à la sensibilité de la zone.", duration: 120 },
+      { id: 52, category: 3, categoryName: "Massages & Effeuillage", level: 3, type: "Effeuillage Bas/Jambes", title: "Le Dévoilement des Jambes", action: "Enlève lentement le bas de ton/ta partenaire en déposant de légers baisers le long de ses mollets.", tip: "Fais durer ce moment de transition.", duration: 60 },
+      { id: 53, category: 3, categoryName: "Massages & Effeuillage", level: 3, type: "Massage Lombaire", title: "Le Cocon Lombaire", action: "Applique de l'huile et masse fermement le bas du dos et le haut des fessiers de ton/ta partenaire.", tip: "Utilise la paume de tes mains avec des pressions circulaires.", duration: 120 },
+      { id: 54, category: 3, categoryName: "Massages & Effeuillage", level: 3, type: "Lenteur Érotique", title: "L'Effeuillage au Ralenti", action: "Prends une minute entière pour ouvrir ou déboutonner un seul vêtement, geste après geste.", tip: "La lenteur décuple la tension sensuelle.", duration: 60 },
+      { id: 55, category: 3, categoryName: "Massages & Effeuillage", level: 3, type: "Contact Charnel", title: "Dos à Dos Nu", action: "Placez-vous dos à dos torse nu ou en sous-vêtements et frottez vos dos l'un contre l'autre.", tip: "Ressentez la friction chaude de vos peaux nues.", duration: 60 },
+      { id: 56, category: 3, categoryName: "Massages & Effeuillage", level: 3, type: "Massage des Bras", title: "L'Aile Caressée", action: "Fais glisser tes paumes huilées des poignets jusqu'aux épaules de ton/ta partenaire.", tip: "Alterne face interne et externe des bras.", duration: 90 },
+      { id: 57, category: 3, categoryName: "Massages & Effeuillage", level: 3, type: "Effeuillage Guidé", title: "L'Ordre Vocal", action: "Ton/ta partenaire te dicte à voix haute quel vêtement tu dois retirer et à quelle vitesse.", tip: "Obéis fidèlement à ses instructions.", duration: 60 },
+      { id: 58, category: 3, categoryName: "Massages & Effeuillage", level: 3, type: "Massage Facial", title: "L'Extase du Visage", action: "Masse les tempes, le front, les pommettes et la mâchoire de ton/ta partenaire avec douceur.", tip: "Termine en effleurant le lobe de ses oreilles.", duration: 90 },
+      { id: 59, category: 3, categoryName: "Massages & Effeuillage", level: 3, type: "Dévoilement Intime", title: "L'Écrin de Dentelle", action: "Débarrassez-vous mutuellement de vos derniers vêtements pour ne rester qu'en sous-vêtements.", tip: "Admirez-vous sans fausse pudeur.", duration: 60 },
+      { id: 60, category: 3, categoryName: "Massages & Effeuillage", level: 3, type: "Massage Fusionnel", title: "L'Onction Royale", action: "Verse de l'huile tiède sur son dos et étale-la en utilisant ton propre torse ou tes avant-bras.", tip: "Une expérience tactile immersive et fusionnelle.", duration: 120 },
+
+      // CATÉGORIE 4 : TAQUINERIES & SENSATIONS (Cartes 61 à 80)
+      { id: 61, category: 4, categoryName: "Taquineries & Sensations", level: 4, type: "Sens Privé", title: "Les Yeux Bandés", action: "Bande les yeux de ton/ta partenaire et fais-lui découvrir 3 sensations tactiles sur sa peau.", tip: "Utilise tes lèvres, tes ongles, un tissu doux ou ton souffle.", duration: 120 },
+      { id: 62, category: 4, categoryName: "Taquineries & Sensations", level: 4, type: "Chaud & Froid", title: "Le Frisson de Glace", action: "Passe un glaçon sur le cou ou le ventre de ton/ta partenaire, puis souffle de l'air chaud dessus.", tip: "Le choc thermique réveille instantanément les sens.", duration: 60 },
+      { id: 63, category: 4, categoryName: "Taquineries & Sensations", level: 4, type: "Immobilisation Douce", title: "Mains Liées", action: "Ton/ta partenaire doit garder les mains à plat sans bouger pendant que tu le/la caresses où tu veux pendant 2 min.", tip: "Il/elle ne peut que ressentir sans toucher.", duration: 120 },
+      { id: 64, category: 4, categoryName: "Taquineries & Sensations", level: 4, type: "Confidence Érotique", title: "Les Murmures Inavouables", action: "Chuchote à l'oreille de ton/ta partenaire 3 choses coquines que tu aimerais faire avec lui/elle ce soir.", tip: "Parle d'une voix rauque et feutrée.", duration: 60 },
+      { id: 65, category: 4, categoryName: "Taquineries & Sensations", level: 4, type: "Texture Sensorielle", title: "Le Voile de Soie", action: "Fais glisser un tissu soyeux ou un foulard très doux sur tout le corps de ton/ta partenaire dénudé.", tip: "Suis les courbes de son corps avec lenteur.", duration: 90 },
+      { id: 66, category: 4, categoryName: "Taquineries & Sensations", level: 4, type: "Devinette Sensorielle", title: "Où Suis-Je ?", action: "Ton/ta partenaire ferme les yeux : embrasse une zone secrète de son corps et demande-lui de deviner où.", tip: "Répète l'expérience 3 fois sur des zones inattendues.", duration: 60 },
+      { id: 67, category: 4, categoryName: "Taquineries & Sensations", level: 4, type: "Défi Maîtrise", title: "Le Silence Absolu", action: "Caresse ton/ta partenaire sur ses zones sensibles : défi de ne pas émettre le moindre gémissement pendant 1 min.", tip: "Si un son s'échappe, il/elle te doit un gage.", duration: 60 },
+      { id: 68, category: 4, categoryName: "Taquineries & Sensations", level: 4, type: "Ordre Sensuel", title: "Le Pouvoir du Maître", action: "Donne un ordre sensuel et complice à ton/ta partenaire qu'il/elle doit exécuter avec plaisir.", tip: "Venir t'embrasser à genoux ou te caresser d'une façon précise.", duration: 60 },
+      { id: 69, category: 4, categoryName: "Taquineries & Sensations", level: 4, type: "Gourmandise Charnelle", title: "La Dégustation", action: "Dépose une goutte de miel, chantilly ou un carré de chocolat sur son corps et déguste-le.", tip: "Prends tout ton temps pour savourer.", duration: 60 },
+      { id: 70, category: 4, categoryName: "Taquineries & Sensations", level: 4, type: "Anticipation Extrême", title: "Le Ralenti Absolu", action: "Caresse une zone intime de ton/ta partenaire à une vitesse ultra réduite pour décupler l'attente.", tip: "Observe ses réactions et ses respirations haletantes.", duration: 60 },
+      { id: 71, category: 4, categoryName: "Taquineries & Sensations", level: 4, type: "Attirance Révélée", title: "Le Moment le Plus Sexy", action: "Décris à ton/ta partenaire le moment exact récent où tu l'as trouvé(e) le plus irrésistiblement attirant(e).", tip: "Sois précis(e) sur sa tenue et son regard.", duration: 60 },
+      { id: 72, category: 4, categoryName: "Taquineries & Sensations", level: 4, type: "Domination Douce", title: "Cinq Minutes de Contrôle", action: "Pendant 5 minutes, l'un dirige chaque geste et chaque baiser pendant que l'autre obéit avec plaisir.", tip: "Jouez avec l'autorité feutrée et la douceur.", duration: 300 },
+      { id: 73, category: 4, categoryName: "Taquineries & Sensations", level: 4, type: "Frôlement Interdit", title: "Le Voile Électrique", action: "Effleure les parties les plus intimes de ton/ta partenaire par-dessus son sous-vêtement sans appuyer.", tip: "Fais monter le désir par la simple suggestion.", duration: 60 },
+      { id: 74, category: 4, categoryName: "Taquineries & Sensations", level: 4, type: "Baiser Gourmand", title: "La Fusion Sucrée", action: "Partagez un carré de chocolat de bouche à bouche en vous embrassant jusqu'à ce qu'il fonde.", tip: "Un baiser chaud, sucré et sensuel.", duration: 60 },
+      { id: 75, category: 4, categoryName: "Taquineries & Sensations", level: 4, type: "Question Brûlante", title: "La Vérité Sans Fard", action: "Pose une question intime ou coquine de ton choix ; ton/ta partenaire a l'obligation d'y répondre en toute franchise.", tip: "Abordez un désir ou une curiosité inavouée.", duration: 60 },
+      { id: 76, category: 4, categoryName: "Taquineries & Sensations", level: 4, type: "Taquinerie Ultime", title: "Le Stop Frustrant", action: "Embrasse et caresse ton/ta partenaire jusqu'au bord du lâcher-prise, puis arrête-toi net 30s en le regardant.", tip: "Le plaisir de l'attente rendra la suite explosive.", duration: 60 },
+      { id: 77, category: 4, categoryName: "Taquineries & Sensations", level: 4, type: "Mains Exploratrices", title: "Les Chemins Secrets", action: "Glisse tes mains là où la tentation est la plus forte chez ton/ta partenaire et explore pendant 1 minute.", tip: "Ne te refuse aucun recoin agréable.", duration: 60 },
+      { id: 78, category: 4, categoryName: "Taquineries & Sensations", level: 4, type: "Obscurité Totale", title: "Le Noir Total", action: "Éteignez toutes les lumières : guidez-vous et touchez-vous uniquement au son de vos voix et de vos souffles.", tip: "Dans le noir, l'ouïe et le toucher sont décuplés.", duration: 120 },
+      { id: 79, category: 4, categoryName: "Taquineries & Sensations", level: 4, type: "Gage Coquin", title: "Le Défi Piquant", action: "Donne un gage coquin et amusant à ton/ta partenaire qu'il/elle devra réaliser avant la fin du jeu.", tip: "Laissez parler votre imagination sans tabou.", duration: 60 },
+      { id: 80, category: 4, categoryName: "Taquineries & Sensations", level: 4, type: "Magnétisme Olfactif", title: "L'Odeur de la Peau", action: "Collez vos corps, enfouis ton visage dans son cou et respire profondément l'odeur naturelle de sa peau pendant 45s.", tip: "L'attachement olfactif est un aphrodisiaque puissant.", duration: 45 },
+
+      // CATÉGORIE 5 : INTIMITÉ AVANCÉE (Cartes 81 à 100)
+      { id: 81, category: 5, categoryName: "Intimité Avancée", level: 5, type: "Fantasme Partagé", title: "Le Jardin Secret", action: "Révèle à ton/ta partenaire un fantasme ou scénario érotique que tu n'as encore jamais osé lui confier.", tip: "Écoutez-vous dans une bienveillance totale.", duration: 90 },
+      { id: 82, category: 5, categoryName: "Intimité Avancée", level: 5, type: "Don Total", title: "Tout Pour Ton Plaisir", action: "Pendant 10 minutes, consacre-toi exclusivement au plaisir physique de ton/ta partenaire sans rien attendre en retour.", tip: "Focalise toute ton attention sur ses réactions.", duration: 600 },
+      { id: 83, category: 5, categoryName: "Intimité Avancée", level: 5, type: "Jeu de Rôle", title: "L'Autre Personnage", action: "Imaginez un scénario ou deux personnages séduisants (inconnus dans un bar, etc.) et jouez la scène.", tip: "Laissez-vous porter par le plaisir de l'illusion.", duration: 120 },
+      { id: 84, category: 5, categoryName: "Intimité Avancée", level: 5, type: "Exploration Positions", title: "La Position Favorite", action: "Propose d'essayer une nouvelle position intime ou guide ton/ta partenaire vers celle qui te fait le plus vibrer.", tip: "Prenez le temps d'ajuster vos corps.", duration: 180 },
+      { id: 85, category: 5, categoryName: "Intimité Avancée", level: 5, type: "Zone Inexplorée", title: "Le Nouveau Territoire", action: "Explorez et stimulez ensemble une zone érogène peu explorée (intérieur des bras, bas des fesses...).", tip: "Découvrez de nouvelles portes vers l'extase.", duration: 120 },
+      { id: 86, category: 5, categoryName: "Intimité Avancée", level: 5, type: "Reflet Érotique", title: "Le Miroir des Désirs", action: "Placez-vous devant un miroir pour vous caresser ou vous embrasser tout en observant vos corps enlacés.", tip: "Le plaisir visuel décuple l'excitation.", duration: 90 },
+      { id: 87, category: 5, categoryName: "Intimité Avancée", level: 5, type: "Contrôle du Rythme", title: "Le Métronome du Désir", action: "Ton/ta partenaire choisit le tempo exact de vos caresses : ultra lent, passionné ou ardent.", tip: "Suis scrupuleusement le rythme demandé.", duration: 120 },
+      { id: 88, category: 5, categoryName: "Intimité Avancée", level: 5, type: "Expression Libre", title: "Les Mots de l'Extase", action: "Exprime à voix haute, crûment ou poétiquement, tout ce que tu ressens et désires faire à ton/ta partenaire.", tip: "L'audace verbale est un stimulant puissant.", duration: 60 },
+      { id: 89, category: 5, categoryName: "Intimité Avancée", level: 5, type: "Massage Intégral", title: "Le Temple du Corps", action: "Offre à ton/ta partenaire un massage intime complet, très chaud et enveloppant, sans aucune zone interdite.", tip: "Fais monter le plaisir par de douces vagues.", duration: 300 },
+      { id: 90, category: 5, categoryName: "Intimité Avancée", level: 5, type: "Abandon Absolu", title: "L'Abandon Confiant", action: "Allonge-toi, ferme les yeux et accorde à ton/ta partenaire le contrôle total de tes sensations pendant 5 min.", tip: "Lâche prise et savoure chaque caresse.", duration: 300 },
+      { id: 91, category: 5, categoryName: "Intimité Avancée", level: 5, type: "Vague Progressive", title: "L'Échauffement Ultime", action: "Procédez à des préliminaires prolongés en vous interdisant d'aller jusqu'au bout pendant au moins 10 min.", tip: "Faire durer l'attente rend l'apothéose inoubliable.", duration: 600 },
+      { id: 92, category: 5, categoryName: "Intimité Avancée", level: 5, type: "Lieu Insolite", title: "L'Ailleurs Interdit", action: "Imaginez et racontez-vous en détail un endroit insolite ou audacieux où vous aimeriez faire l'amour un jour.", tip: "Plage déserte, train de nuit, nature sauvage...", duration: 90 },
+      { id: 93, category: 5, categoryName: "Intimité Avancée", level: 5, type: "Intensité Doublée", title: "Le Double Frisson", action: "Caressez-vous mutuellement et simultanément sur vos zones les plus sensibles en synchronisant vos gestes.", tip: "Regardez-vous intensément pendant cette communion.", duration: 120 },
+      { id: 94, category: 5, categoryName: "Intimité Avancée", level: 5, type: "Connexion Suprême", title: "L'Ancrage du Regard", action: "Fixez-vous sans détourner les yeux pendant les instants les plus intenses de vos caresses.", tip: "L'intimité visuelle totale décuple la profondeur du plaisir.", duration: 60 },
+      { id: 95, category: 5, categoryName: "Intimité Avancée", level: 5, type: "Pacte Érotique", title: "Le Contrat de Minuit", action: "Scellez un accord secret pour réaliser dans le mois à venir un désir intime particulier.", tip: "Fixez une date ou une condition complice.", duration: 60 },
+      { id: 96, category: 5, categoryName: "Intimité Avancée", level: 5, type: "Passion Fusionnelle", title: "L'Union des Âmes et des Corps", action: "Enlacez-vous de tout votre corps et partagez un moment d'intimité totale où l'amour et le désir fusionnent.", tip: "Ressentez chaque respiration dans une gratitude infinie.", duration: 120 },
+      { id: 97, category: 5, categoryName: "Intimité Avancée", level: 5, type: "Guidage Précis", title: "La Clé de Mon Plaisir", action: "Explique avec des mots précis et des gestes à ton/ta partenaire comment t'amener au sommet du plaisir.", tip: "La communication intime est le plus beau cadeau.", duration: 90 },
+      { id: 98, category: 5, categoryName: "Intimité Avancée", level: 5, type: "Nuit Complice", title: "La Nuit Blanche", action: "Décidez ensemble que cette nuit sera entièrement consacrée au plaisir et à la complicité sans regarder l'heure.", tip: "Oubliez toutes les contraintes du lendemain.", duration: 60 },
+      { id: 99, category: 5, categoryName: "Intimité Avancée", level: 5, type: "Joker Absolu", title: "Le Vœu d'Or", action: "Le joueur qui tire cette carte a droit à un souhait intime absolu que son/sa partenaire s'engage à exaucer.", tip: "Exprime ton désir le plus cher sans hésiter.", duration: 60 },
+      { id: 100, category: 5, categoryName: "Intimité Avancée", level: 5, type: "Apothéose", title: "L'Infini de Nous", action: "Échangez un serment d'amour passionné, scellé par un baiser ardent : le jeu de cartes s'arrête ici pour votre nuit d'amour...", tip: "La suite vous appartient entièrement.", duration: 60 }
+    ];
+
+    // ==========================================================================
+    // AUDIO & ACOUSTIC GUITAR SYNTHESIZER ENGINE (WEB AUDIO API)
+    // ==========================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.guitarTimer = null;
+        this.isGuitarPlaying = false;
+        this.guitarStep = 0;
+        this.guitarMasterGain = null;
+
+        // Romantic acoustic guitar arpeggios (frequencies in Hz)
+        // Chords: Am -> Fmaj7 -> C -> G -> Em -> Dm -> E7 -> Am
+        this.chords = [
+          [110.00, 164.81, 220.00, 261.63, 329.63, 261.63], // Am
+          [87.31, 130.81, 174.61, 220.00, 329.63, 220.00],  // Fmaj7
+          [130.81, 196.00, 261.63, 329.63, 392.00, 329.63], // C
+          [98.00, 146.83, 196.00, 246.94, 293.66, 246.94],  // G
+          [82.41, 123.47, 164.81, 196.00, 246.94, 196.00],  // Em
+          [146.83, 220.00, 293.66, 349.23, 440.00, 349.23], // Dm
+          [82.41, 123.47, 207.65, 293.66, 329.63, 207.65],  // E7
+          [110.00, 164.81, 220.00, 261.63, 329.63, 261.63]  // Am
+        ];
+      }
+
+      initContext() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) {
+            this.ctx = new AudioContext();
+            this.guitarMasterGain = this.ctx.createGain();
+            this.guitarMasterGain.gain.setValueAtTime(0.28, this.ctx.currentTime);
+            this.guitarMasterGain.connect(this.ctx.destination);
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      // Karplus-Strong Physical Modeling of Plucked Acoustic Guitar String
+      pluckAcousticString(freq, time, decay = 0.982, volume = 0.35) {
+        if (!this.ctx || !this.enabled) return;
+        const sampleRate = this.ctx.sampleRate;
+        const period = Math.round(sampleRate / freq);
+        const length = Math.floor(sampleRate * 2.2);
+        const buffer = this.ctx.createBuffer(1, length, sampleRate);
+        const data = buffer.getChannelData(0);
+
+        // White noise excitation burst with soft attack
+        for (let i = 0; i < period; i++) {
+          data[i] = (Math.random() * 2 - 1) * 0.7;
+        }
+
+        // Karplus-Strong string resonance filter
+        let prev = 0;
+        for (let i = period; i < length; i++) {
+          const val = 0.5 * (data[i - period] + prev) * decay;
+          data[i] = val;
+          prev = val;
+        }
+
+        const source = this.ctx.createBufferSource();
+        source.buffer = buffer;
+
+        // Acoustic body resonance filter
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(2800, time);
+        filter.frequency.exponentialRampToValueAtTime(750, time + 1.8);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(volume, time);
+        gain.gain.exponentialRampToValueAtTime(0.0001, time + 2.1);
+
+        source.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.guitarMasterGain);
+
+        source.start(time);
+      }
+
+      startGuitarLoop() {
+        if (!this.enabled) return;
+        this.initContext();
+        if (!this.ctx) return;
+
+        this.isGuitarPlaying = true;
+        this.guitarStep = 0;
+
+        if (this.guitarMasterGain) {
+          this.guitarMasterGain.gain.cancelScheduledValues(this.ctx.currentTime);
+          this.guitarMasterGain.gain.setValueAtTime(0.28, this.ctx.currentTime);
+        }
+
+        const noteInterval = 320; // ~90 BPM fingerpicking tempo
+        const playNextArpeggioNote = () => {
+          if (!this.isGuitarPlaying) return;
+
+          const chordIndex = Math.floor(this.guitarStep / 6) % this.chords.length;
+          const noteIndex = this.guitarStep % 6;
+          const freq = this.chords[chordIndex][noteIndex];
+
+          const isBassNote = (noteIndex === 0);
+          const vol = isBassNote ? 0.42 : 0.28;
+          const decay = isBassNote ? 0.988 : 0.982;
+
+          this.pluckAcousticString(freq, this.ctx.currentTime, decay, vol);
+          this.guitarStep++;
+
+          this.guitarTimer = setTimeout(playNextArpeggioNote, noteInterval);
+        };
+
+        playNextArpeggioNote();
+      }
+
+      pauseGuitarLoop() {
+        this.isGuitarPlaying = false;
+        clearTimeout(this.guitarTimer);
+      }
+
+      resumeGuitarLoop() {
+        if (!this.isGuitarPlaying) {
+          this.startGuitarLoop();
+        }
+      }
+
+      stopGuitarLoop() {
+        this.isGuitarPlaying = false;
+        clearTimeout(this.guitarTimer);
+
+        if (this.ctx && this.guitarMasterGain) {
+          this.guitarMasterGain.gain.cancelScheduledValues(this.ctx.currentTime);
+          this.guitarMasterGain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.8);
+        }
+      }
+
+      playSwoosh() {
+        if (!this.enabled) return;
+        this.initContext();
+        if (!this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(140, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(380, this.ctx.currentTime + 0.18);
+          osc.frequency.exponentialRampToValueAtTime(60, this.ctx.currentTime + 0.35);
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(450, this.ctx.currentTime);
+          gain.gain.setValueAtTime(0.01, this.ctx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.12, this.ctx.currentTime + 0.1);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.35);
+          osc.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(); osc.stop(this.ctx.currentTime + 0.36);
+        } catch (e) {}
+      }
+
+      playChime() {
+        if (!this.enabled) return;
+        this.initContext();
+        if (!this.ctx) return;
+        try {
+          [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime + i * 0.06);
+            gain.gain.setValueAtTime(0.001, this.ctx.currentTime + i * 0.06);
+            gain.gain.linearRampToValueAtTime(0.08, this.ctx.currentTime + i * 0.06 + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + i * 0.06 + 1.2);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(this.ctx.currentTime + i * 0.06);
+            osc.stop(this.ctx.currentTime + i * 0.06 + 1.3);
+          });
+        } catch (e) {}
+      }
+
+      playDrumRoll() {
+        if (!this.enabled) return;
+        this.initContext();
+        if (!this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(100, this.ctx.currentTime);
+          osc.frequency.linearRampToValueAtTime(260, this.ctx.currentTime + 1.2);
+          gain.gain.setValueAtTime(0.01, this.ctx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.06, this.ctx.currentTime + 0.8);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 1.3);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(); osc.stop(this.ctx.currentTime + 1.35);
+        } catch (e) {}
+      }
+
+      playTimerFinish() {
+        if (!this.enabled) return;
+        this.initContext();
+        if (!this.ctx) return;
+        try {
+          [659.25, 880, 1318.51].forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime + idx * 0.15);
+            gain.gain.setValueAtTime(0.001, this.ctx.currentTime + idx * 0.15);
+            gain.gain.linearRampToValueAtTime(0.1, this.ctx.currentTime + idx * 0.15 + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + idx * 0.15 + 1.5);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(this.ctx.currentTime + idx * 0.15);
+            osc.stop(this.ctx.currentTime + idx * 0.15 + 1.6);
+          });
+        } catch (e) {}
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // ==========================================================================
+    // GAME APPLICATION ENGINE
+    // ==========================================================================
+    class IntimacyGameApp {
+      constructor() {
+        // Screens
+        this.welcomeScreen = document.getElementById('welcomeScreen');
+        this.categorySelectScreen = document.getElementById('categorySelectScreen');
+        this.gameScreen = document.getElementById('gameScreen');
+        this.whoStartsModal = document.getElementById('whoStartsModal');
+        this.rouletteName = document.getElementById('rouletteName');
+        this.rouletteStatus = document.getElementById('rouletteStatus');
+        this.confirmStartBtn = document.getElementById('confirmStartBtn');
+
+        // Form & Category Elements
+        this.player1Input = document.getElementById('player1Input');
+        this.player2Input = document.getElementById('player2Input');
+        this.goToCategoriesBtn = document.getElementById('goToCategoriesBtn');
+        this.backToNamesBtn = document.getElementById('backToNamesBtn');
+        this.launchGameFromCategoriesBtn = document.getElementById('launchGameFromCategoriesBtn');
+        this.toggleAllCategoriesBtn = document.getElementById('toggleAllCategoriesBtn');
+        this.selectedCardsTotal = document.getElementById('selectedCardsTotal');
+        this.launchBtnLabel = document.getElementById('launchBtnLabel');
+        this.coupleNamesBanner = document.getElementById('coupleNamesBanner');
+
+        // Selected Categories Set (1, 2, 3, 4, 5)
+        this.selectedCategories = new Set([1, 2, 3, 4, 5]);
+
+        // Players State
+        this.player1 = "Jean";
+        this.player2 = "Jeanne";
+        this.activePlayer = "Jean";
+        this.activePlayerName = document.getElementById('activePlayerName');
+        this.turnIndicatorBadge = document.getElementById('turnIndicatorBadge');
+
+        // Game Deck & State
+        this.availableCards = [];
+        this.playedCards = [];
+        this.favoriteCards = JSON.parse(localStorage.getItem('intimacy_favorites') || '[]');
+        this.currentCard = null;
+        this.isFlipped = false;
+        
+        // Timer
+        this.timerInterval = null;
+        this.timerSecondsLeft = 0;
+        this.timerTotalSeconds = 0;
+        this.timerIsRunning = false;
+
+        this.initDOM();
+        this.initEvents();
+        this.loadSavedPlayers();
+        this.updateCategoryCardsUI();
+        this.updateFavoritesUI();
+      }
+
+      initDOM() {
+        this.cardFlipper = document.getElementById('cardFlipper');
+        this.cardContainer = document.getElementById('cardContainer');
+        this.cardCategoryName = document.getElementById('cardCategoryName');
+        this.catBulletDot = document.getElementById('catBulletDot');
+        this.cardNumberTag = document.getElementById('cardNumberTag');
+        this.cardFavBtn = document.getElementById('cardFavBtn');
+        this.cardActionText = document.getElementById('cardActionText');
+        this.cardStartActionBtn = document.getElementById('cardStartActionBtn');
+        this.cardActionBtnLabel = document.getElementById('cardActionBtnLabel');
+        this.cardIntensityHearts = document.getElementById('cardIntensityHearts');
+        this.cardDurationBadge = document.getElementById('cardDurationBadge');
+        this.cardDurationText = document.getElementById('cardDurationText');
+
+        this.bottomBackBtn = document.getElementById('bottomBackBtn');
+        this.bottomDrawCardBtn = document.getElementById('bottomDrawCardBtn');
+        this.bottomDrawBtnText = document.getElementById('bottomDrawBtnText');
+        this.bottomTimerBtn = document.getElementById('bottomTimerBtn');
+
+        this.remainingCounter = document.getElementById('remainingCounter');
+        this.totalDeckCounter = document.getElementById('totalDeckCounter');
+
+        this.timerWidget = document.getElementById('timerWidget');
+        this.timerTimeText = document.getElementById('timerTimeText');
+        this.timerProgressRing = document.getElementById('timerProgressRing');
+        this.timerPlayPauseBtn = document.getElementById('timerPlayPauseBtn');
+        this.timerPlayIcon = document.getElementById('timerPlayIcon');
+        this.timerPauseIcon = document.getElementById('timerPauseIcon');
+        this.timerCloseBtn = document.getElementById('timerCloseBtn');
+
+        this.favoritesModal = document.getElementById('favoritesModal');
+        this.favoritesListContainer = document.getElementById('favoritesListContainer');
+        this.favoritesCount = document.getElementById('favoritesCount');
+        this.toast = document.getElementById('toast');
+      }
+
+      loadSavedPlayers() {
+        const savedP1 = localStorage.getItem('intimacy_player1');
+        const savedP2 = localStorage.getItem('intimacy_player2');
+        if (savedP1) this.player1Input.value = savedP1;
+        if (savedP2) this.player2Input.value = savedP2;
+      }
+
+      initEvents() {
+        this.goToCategoriesBtn.addEventListener('click', () => {
+          this.player1 = this.player1Input.value.trim() || "Partenaire 1";
+          this.player2 = this.player2Input.value.trim() || "Partenaire 2";
+          localStorage.setItem('intimacy_player1', this.player1);
+          localStorage.setItem('intimacy_player2', this.player2);
+          this.coupleNamesBanner.textContent = `${this.player1} & ${this.player2}`;
+          this.showCategorySelectScreen();
+        });
+
+        this.backToNamesBtn.addEventListener('click', () => this.showWelcomeScreen());
+
+        document.querySelectorAll('.vertical-cat-card').forEach(card => {
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('.btn-only-this')) return;
+            const catId = parseInt(card.dataset.catId, 10);
+            this.toggleCategory(catId);
+          });
+        });
+
+        document.querySelectorAll('.btn-only-this').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const catId = parseInt(btn.dataset.onlyCat, 10);
+            this.selectOnlyCategory(catId);
+          });
+        });
+
+        this.toggleAllCategoriesBtn.addEventListener('click', () => {
+          if (this.selectedCategories.size === 5) {
+            this.selectedCategories.clear();
+            this.selectedCategories.add(1);
+          } else {
+            this.selectedCategories = new Set([1, 2, 3, 4, 5]);
+          }
+          this.updateCategoryCardsUI();
+        });
+
+        this.launchGameFromCategoriesBtn.addEventListener('click', () => {
+          if (this.selectedCategories.size === 0) {
+            this.showToast("Veuillez sélectionner au moins une catégorie !");
+            return;
+          }
+          this.startRoulette();
+        });
+
+        this.confirmStartBtn.addEventListener('click', () => {
+          this.whoStartsModal.classList.remove('show');
+          this.showGameScreen();
+        });
+
+        this.bottomBackBtn.addEventListener('click', () => {
+          this.closeTimer();
+          this.showCategorySelectScreen();
+        });
+
+        this.bottomDrawCardBtn.addEventListener('click', () => this.drawCard());
+
+        this.bottomTimerBtn.addEventListener('click', () => {
+          const duration = (this.currentCard && this.currentCard.duration) ? this.currentCard.duration : 45;
+          this.startTimer(duration);
+        });
+
+        this.cardContainer.addEventListener('click', (e) => {
+          if (e.target.closest('#cardFavBtn') || e.target.closest('#cardStartActionBtn')) {
+            return;
+          }
+          if (!this.isFlipped) {
+            this.drawCard();
+          } else {
+            this.toggleFlip();
+          }
+        });
+
+        this.cardStartActionBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const duration = (this.currentCard && this.currentCard.duration) ? this.currentCard.duration : 45;
+          this.startTimer(duration);
+        });
+
+        this.cardFavBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.toggleFavoriteCurrentCard();
+        });
+
+        this.turnIndicatorBadge.addEventListener('click', () => this.switchPlayerTurn());
+
+        this.timerPlayPauseBtn.addEventListener('click', () => this.toggleTimerPause());
+        this.timerCloseBtn.addEventListener('click', () => this.closeTimer());
+
+        document.querySelectorAll('.modal-close-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const modalId = btn.dataset.close;
+            document.getElementById(modalId).classList.remove('open');
+          });
+        });
+
+        document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+          backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) backdrop.classList.remove('open');
+          });
+        });
+
+        window.addEventListener('keydown', (e) => {
+          if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+          if (this.gameScreen.classList.contains('active')) {
+            if (e.code === 'Space') {
+              e.preventDefault();
+              this.drawCard();
+            } else if (e.key === 'f' || e.key === 'F') {
+              this.toggleFlip();
+            }
+          }
+          if (e.key === 'Escape') {
+            document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+            this.closeTimer();
+          }
+        });
+      }
+
+      toggleCategory(catId) {
+        if (this.selectedCategories.has(catId)) {
+          if (this.selectedCategories.size === 1) {
+            this.showToast("Gardez au moins une catégorie sélectionnée !");
+            return;
+          }
+          this.selectedCategories.delete(catId);
+        } else {
+          this.selectedCategories.add(catId);
+        }
+        this.updateCategoryCardsUI();
+      }
+
+      selectOnlyCategory(catId) {
+        this.selectedCategories = new Set([catId]);
+        this.updateCategoryCardsUI();
+        this.showToast("Catégorie unique sélectionnée !");
+      }
+
+      updateCategoryCardsUI() {
+        document.querySelectorAll('.vertical-cat-card').forEach(card => {
+          const catId = parseInt(card.dataset.catId, 10);
+          const isSelected = this.selectedCategories.has(catId);
+          card.classList.toggle('unchecked', !isSelected);
+        });
+
+        const totalSelectedCards = this.selectedCategories.size * 20;
+        this.selectedCardsTotal.textContent = `${totalSelectedCards} cartes sélectionnées`;
+        this.launchBtnLabel.textContent = `Lancer la partie (${totalSelectedCards} cartes)`;
+        this.toggleAllCategoriesBtn.textContent = this.selectedCategories.size === 5 ? "Tout désélectionner" : "Tout sélectionner";
+      }
+
+      startRoulette() {
+        this.categorySelectScreen.classList.remove('active');
+        this.whoStartsModal.classList.add('show');
+        this.confirmStartBtn.style.display = 'none';
+        this.rouletteStatus.textContent = "Le destin choisit qui commence...";
+        sound.playDrumRoll();
+
+        let count = 0;
+        const names = [this.player1, this.player2];
+        const interval = setInterval(() => {
+          this.rouletteName.textContent = names[count % 2];
+          count++;
+        }, 110);
+
+        setTimeout(() => {
+          clearInterval(interval);
+          const chosen = Math.random() < 0.5 ? this.player1 : this.player2;
+          this.activePlayer = chosen;
+          this.activePlayerName.textContent = chosen;
+          this.rouletteName.textContent = `✨ ${chosen} ✨`;
+          this.rouletteStatus.textContent = `C'est ${chosen} qui a l'honneur de commencer la partie !`;
+          sound.playChime();
+          this.confirmStartBtn.style.display = 'inline-flex';
+
+          setTimeout(() => {
+            if (this.whoStartsModal.classList.contains('show')) {
+              this.whoStartsModal.classList.remove('show');
+              this.showGameScreen();
+            }
+          }, 2000);
+        }, 2200);
+      }
+
+      showWelcomeScreen() {
+        this.gameScreen.classList.remove('active');
+        this.categorySelectScreen.classList.remove('active');
+        this.welcomeScreen.classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      showCategorySelectScreen() {
+        this.welcomeScreen.classList.remove('active');
+        this.gameScreen.classList.remove('active');
+        this.categorySelectScreen.classList.add('active');
+        this.updateCategoryCardsUI();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      showGameScreen() {
+        this.welcomeScreen.classList.remove('active');
+        this.categorySelectScreen.classList.remove('active');
+        this.gameScreen.classList.add('active');
+        
+        const total = this.selectedCategories.size * 20;
+        this.totalDeckCounter.textContent = total;
+        this.activePlayerName.textContent = this.activePlayer;
+        
+        this.resetDeck(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        this.showToast(`À toi de jouer, ${this.activePlayer} ! 💖`);
+      }
+
+      switchPlayerTurn() {
+        this.activePlayer = (this.activePlayer === this.player1) ? this.player2 : this.player1;
+        this.activePlayerName.textContent = this.activePlayer;
+        this.showToast(`C'est au tour de : ${this.activePlayer} !`);
+      }
+
+      resetDeck(resetPlayedList = false) {
+        const pool = CARDS_DATA.filter(c => this.selectedCategories.has(c.category));
+
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+
+        this.availableCards = pool;
+        if (resetPlayedList) {
+          this.playedCards = [];
+        }
+
+        if (this.isFlipped) {
+          this.toggleFlip(false);
+        }
+
+        this.updateCounters();
+        this.bottomDrawBtnText.textContent = "Choisir une carte";
+      }
+
+      drawCard() {
+        if (this.availableCards.length === 0) {
+          this.resetDeck(false);
+          this.showToast("Toutes les cartes sélectionnées ont été jouées ! Pioche remélangée. 🎉");
+        }
+
+        this.closeTimer();
+        sound.playSwoosh();
+
+        this.cardFlipper.classList.remove('dealing');
+        void this.cardFlipper.offsetWidth;
+        this.cardFlipper.classList.add('dealing');
+
+        const card = this.availableCards.pop();
+        this.currentCard = card;
+        this.playedCards.push(card);
+
+        this.renderCardFront(card);
+        this.updateCounters();
+
+        setTimeout(() => {
+          this.toggleFlip(true);
+          sound.playChime();
+        }, 150);
+      }
+
+      toggleFlip(forceState = null) {
+        if (forceState !== null) {
+          this.isFlipped = forceState;
+        } else {
+          this.isFlipped = !this.isFlipped;
+        }
+
+        this.cardFlipper.classList.toggle('flipped', this.isFlipped);
+        this.bottomDrawBtnText.textContent = this.isFlipped ? "Carte suivante" : "Choisir une carte";
+      }
+
+      renderCardFront(card) {
+        if (!card) return;
+
+        this.cardNumberTag.textContent = `#${card.id}`;
+        this.cardCategoryName.textContent = card.categoryName;
+        this.cardActionText.textContent = card.action;
+
+        const dotColors = { 1: '#f43f5e', 2: '#e11d48', 3: '#f59e0b', 4: '#a855f7', 5: '#6366f1' };
+        this.catBulletDot.style.background = dotColors[card.category] || '#f43f5e';
+        this.catBulletDot.style.boxShadow = `0 0 8px ${dotColors[card.category] || '#f43f5e'}`;
+
+        let heartsHtml = '';
+        for (let i = 1; i <= 5; i++) {
+          const isFilled = i <= card.level;
+          heartsHtml += `<span class="heart-icon-slot ${isFilled ? 'filled' : ''}">♥</span>`;
+        }
+        this.cardIntensityHearts.innerHTML = heartsHtml;
+
+        const secs = card.duration || 45;
+        const mins = Math.floor(secs / 60);
+        const remSecs = secs % 60;
+        const durationStr = mins > 0 ? `${mins} min${remSecs > 0 ? ` ${remSecs}s` : ''}` : `${secs} sec`;
+        this.cardDurationText.textContent = durationStr;
+
+        const isFav = this.favoriteCards.some(c => c.id === card.id);
+        this.cardFavBtn.classList.toggle('favorited', isFav);
+      }
+
+      updateCounters() {
+        const remaining = this.availableCards.length;
+        this.remainingCounter.textContent = remaining;
+      }
+
+      toggleFavoriteCurrentCard() {
+        if (!this.currentCard) return;
+        const cardId = this.currentCard.id;
+        const index = this.favoriteCards.findIndex(c => c.id === cardId);
+
+        if (index > -1) {
+          this.favoriteCards.splice(index, 1);
+          this.showToast("Retiré des favoris");
+        } else {
+          this.favoriteCards.push(this.currentCard);
+          this.showToast("Ajouté aux favoris ! 💖");
+        }
+
+        localStorage.setItem('intimacy_favorites', JSON.stringify(this.favoriteCards));
+        this.updateFavoritesUI();
+        if (this.currentCard) {
+          const isFav = this.favoriteCards.some(c => c.id === this.currentCard.id);
+          this.cardFavBtn.classList.toggle('favorited', isFav);
+        }
+      }
+
+      updateFavoritesUI() {
+        const count = this.favoriteCards.length;
+        if (this.favoritesCount) this.favoritesCount.textContent = count;
+      }
+
+      startTimer(seconds) {
+        clearInterval(this.timerInterval);
+        this.timerTotalSeconds = seconds;
+        this.timerSecondsLeft = seconds;
+        this.timerIsRunning = true;
+        this.timerWidget.classList.remove('paused');
+        this.timerWidget.classList.add('active');
+
+        this.timerPlayIcon.style.display = 'none';
+        this.timerPauseIcon.style.display = 'block';
+
+        this.updateTimerDisplay();
+
+        // Start Romantic Acoustic Guitar Fingerpicking
+        sound.startGuitarLoop();
+
+        this.timerInterval = setInterval(() => this.timerTick(), 1000);
+        this.showToast(`⏱ Minuteur lancé avec guitare acoustique (${seconds}s) 🎸`);
+      }
+
+      timerTick() {
+        if (!this.timerIsRunning) return;
+        this.timerSecondsLeft--;
+        this.updateTimerDisplay();
+
+        if (this.timerSecondsLeft <= 0) {
+          clearInterval(this.timerInterval);
+          this.timerIsRunning = false;
+          sound.stopGuitarLoop();
+          sound.playTimerFinish();
+          this.showToast("⏰ Temps écoulé ! Savourez cet instant...");
+          setTimeout(() => this.closeTimer(), 3500);
+        }
+      }
+
+      updateTimerDisplay() {
+        const mins = Math.floor(this.timerSecondsLeft / 60);
+        const secs = this.timerSecondsLeft % 60;
+        this.timerTimeText.textContent = mins > 0 ? `${mins}:${secs < 10 ? '0' : ''}${secs}` : `${secs}s`;
+
+        const radius = 19;
+        const circumference = 2 * Math.PI * radius;
+        const progress = this.timerTotalSeconds > 0 ? (this.timerSecondsLeft / this.timerTotalSeconds) : 0;
+        const offset = circumference * (1 - progress);
+        this.timerProgressRing.style.strokeDashoffset = offset;
+      }
+
+      toggleTimerPause() {
+        this.timerIsRunning = !this.timerIsRunning;
+        this.timerWidget.classList.toggle('paused', !this.timerIsRunning);
+        this.timerPlayIcon.style.display = this.timerIsRunning ? 'none' : 'block';
+        this.timerPauseIcon.style.display = this.timerIsRunning ? 'block' : 'none';
+
+        if (this.timerIsRunning) {
+          sound.resumeGuitarLoop();
+        } else {
+          sound.pauseGuitarLoop();
+        }
+      }
+
+      closeTimer() {
+        clearInterval(this.timerInterval);
+        this.timerIsRunning = false;
+        sound.stopGuitarLoop();
+        this.timerWidget.classList.remove('active');
+      }
+
+      showToast(msg) {
+        this.toast.textContent = msg;
+        this.toast.classList.add('show');
+        clearTimeout(this.toastTimeout);
+        this.toastTimeout = setTimeout(() => {
+          this.toast.classList.remove('show');
+        }, 2600);
+      }
+    }
+
+    // ==========================================================================
+    // AMBIENT CANDLELIGHT PARTICLES ENGINE
+    // ==========================================================================
+    class ParticleBackground {
+      constructor() {
+        this.canvas = document.getElementById('particles-canvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.particles = [];
+        this.numParticles = 38;
+
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.initParticles();
+        this.animate();
+      }
+
+      resize() {
+        this.width = this.canvas.width = window.innerWidth;
+        this.height = this.canvas.height = window.innerHeight;
+      }
+
+      initParticles() {
+        this.particles = [];
+        for (let i = 0; i < this.numParticles; i++) {
+          this.particles.push({
+            x: Math.random() * this.width,
+            y: Math.random() * this.height,
+            size: Math.random() * 2.2 + 0.6,
+            speedY: Math.random() * 0.45 + 0.15,
+            speedX: (Math.random() - 0.5) * 0.25,
+            opacity: Math.random() * 0.5 + 0.2,
+            fadeSpeed: Math.random() * 0.008 + 0.003,
+            color: Math.random() > 0.4 ? '251, 191, 36' : '244, 63, 94'
+          });
+        }
+      }
+
+      animate() {
+        this.ctx.clearRect(0, 0, this.width, this.height);
+
+        this.particles.forEach(p => {
+          p.y -= p.speedY;
+          p.x += p.speedX;
+          p.opacity += p.fadeSpeed;
+
+          if (p.opacity > 0.7 || p.opacity < 0.1) {
+            p.fadeSpeed = -p.fadeSpeed;
+          }
+
+          if (p.y < 0) {
+            p.y = this.height + 10;
+            p.x = Math.random() * this.width;
+          }
+
+          this.ctx.beginPath();
+          this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          this.ctx.fillStyle = `rgba(${p.color}, ${Math.max(0, p.opacity)})`;
+          this.ctx.shadowBlur = 8;
+          this.ctx.shadowColor = `rgba(${p.color}, 0.5)`;
+          this.ctx.fill();
+        });
+
+        requestAnimationFrame(() => this.animate());
+      }
+    }
+
+    let app, particles;
+    window.addEventListener('DOMContentLoaded', () => {
+      particles = new ParticleBackground();
+      app = new IntimacyGameApp();
+    });
+  </script>
+</body>
+</html>
