@@ -2841,21 +2841,48 @@
         this.checkReturnQueryParams();
       }
 
-      checkReturnQueryParams() {
+      async checkReturnQueryParams() {
         try {
           const params = new URLSearchParams(window.location.search);
           const txRef = params.get('tx_reference') || params.get('identifier');
-          const isSuccess = params.get('payment') === 'success' || params.get('status') === '0' || Boolean(txRef);
           
-          if (isSuccess && txRef) {
-            this.currentTxReference = txRef;
-            this.handlePaymentSuccess();
-            if (window.history && window.history.replaceState) {
-              const cleanUrl = window.location.origin + window.location.pathname;
-              window.history.replaceState({}, document.title, cleanUrl);
+          // Nettoyage immédiat de l'URL pour ne pas propager de paramètres
+          if (window.history && window.history.replaceState && (txRef || params.get('payment'))) {
+            const cleanUrl = window.location.origin + window.location.pathname;
+            window.history.replaceState({}, document.title, cleanUrl);
+          }
+
+          if (txRef) {
+            // VÉRIFICATION STRICTE AUPRÈS DE PAYGATEGLOBAL
+            const payload = {
+              auth_token: this.authToken,
+              identifier: txRef
+            };
+
+            let statusData = null;
+            const endpoint = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? '/api/status' : 'http://localhost:5000/api/status';
+            try {
+              const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+              });
+              statusData = await res.json();
+            } catch(e) {
+              try {
+                const res = await fetch(`https://corsproxy.io/?${encodeURIComponent('https://paygateglobal.com/api/v2/status')}`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(payload)
+                });
+                statusData = await res.json();
+              } catch(err){}
             }
-            if (this.app) {
-              this.app.showVipCategoriesScreen();
+
+            if (statusData && (statusData.status === 0 || statusData.payment_reference)) {
+              this.currentTxReference = txRef;
+              this.handlePaymentSuccess();
+              if (this.app) this.app.showVipCategoriesScreen();
             }
           }
         } catch(e) {
@@ -3012,14 +3039,13 @@
 
       getSubscription() {
         try {
-          // Nettoyage automatique des anciens tests résiduels
-          if (localStorage.getItem('intimacy_subscription')) {
-            localStorage.removeItem('intimacy_subscription');
-          }
+          ['intimacy_subscription', 'intimacy_subscription_v2'].forEach(k => {
+            if (localStorage.getItem(k)) localStorage.removeItem(k);
+          });
           const sub = localStorage.getItem('intimacy_subscription_v3');
           if (sub) {
             const parsed = JSON.parse(sub);
-            if (parsed && parsed.active && parsed.expiryDate) {
+            if (parsed && parsed.active && parsed.expiryDate && parsed.txReference && !parsed.txReference.startsWith('MANUAL_')) {
               const now = new Date().getTime();
               const exp = new Date(parsed.expiryDate).getTime();
               if (exp > now) {
@@ -3334,14 +3360,8 @@
         }
         this.refreshSubscriptionState();
 
-        if (this.app.authManager && this.app.authManager.user && this.app.authManager.db) {
-          try {
-            this.app.authManager.db.collection('users').doc(this.app.authManager.user.uid).set({
-              subscription: subData
-            }, { merge: true });
-          } catch (e) {
-            console.warn("Sync Firestore sub:", e);
-          }
+        if (this.app.authManager) {
+          this.app.authManager.syncToFirestore({ subscription: subData });
         }
 
         try { sound.playTimerFinish(); } catch(e){}
@@ -3558,7 +3578,7 @@
           this.loadLocalUserData(savedLocalUser.email);
         }
 
-        if (!this.isFileProtocol && typeof firebase !== 'undefined') {
+        if (typeof firebase !== 'undefined') {
           try {
             const config = window.getFirebaseConfig ? window.getFirebaseConfig() : window.DEFAULT_FIREBASE_CONFIG;
             if (config && !firebase.apps.length) firebase.initializeApp(config);
@@ -3570,13 +3590,38 @@
                 this.user = user;
                 this.updateUIForLoggedInUser(user);
                 this.loadUserData(user.uid);
+                this.syncToFirestore();
               } else if (!this.getLocalCurrentUser()) {
                 this.updateUIForLoggedOutUser();
               }
             });
           } catch(e) {
-            console.warn("Firebase non disponible, passage en mode local:", e);
+            console.warn("Firebase notice:", e);
           }
+        }
+      }
+
+      async syncToFirestore(extraData = {}) {
+        if (!this.db) return;
+        try {
+          const uid = this.user ? this.user.uid : (this.app.subscriptionManager && this.app.subscriptionManager.phoneInput && this.app.subscriptionManager.phoneInput.value ? `phone_${this.app.subscriptionManager.phoneInput.value.replace(/[^0-9]/g, '')}` : `joueur_${Date.now()}`);
+          const email = this.user ? (this.user.email || '') : '';
+          const p1 = this.app.player1 || "Partenaire 1";
+          const p2 = this.app.player2 || "Partenaire 2";
+          const sub = (this.app.subscriptionManager && this.app.subscriptionManager.getSubscription()) || null;
+
+          const dataToSave = {
+            email: email,
+            partner1: p1,
+            partner2: p2,
+            subscription: sub,
+            updatedAt: new Date().toISOString(),
+            ...extraData
+          };
+
+          await this.db.collection('users').doc(uid).set(dataToSave, { merge: true });
+        } catch(e) {
+          console.warn("Firestore sync warning:", e);
         }
       }
 
