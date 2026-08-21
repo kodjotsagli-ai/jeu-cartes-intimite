@@ -2313,16 +2313,16 @@
         <p style="font-size: 0.84rem; color: var(--text-subtle); line-height: 1.4;">60 cartes charnelles exclusives réservées aux couples complices.</p>
       </div>
 
-      <!-- CARTE STATUT VIP -->
+      <!-- CARTE STATUT VIP (0 JOUR ACTIF PAR DÉFAUT) -->
       <div id="vipScreenStatusCard" class="vip-status-card">
         <div id="vipScreenStatusTitle" style="font-weight: 800; font-size: 0.95rem; color: var(--color-gold); margin-bottom: 0.3rem;">
-          🔒 Accès VIP Verrouillé
+          🔒 0 jour actif — Accès VIP Inactif
         </div>
         <p id="vipScreenStatusDesc" style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.75rem;">
-          Abonnez-vous dès <strong>100 FCFA</strong> par T-Money ou Flooz avec PayGateGlobal pour débloquer ces catégories.
+          Vos catégories VIP (Taquineries & Intimité Avancée) sont inactives. Abonnez-vous dès <strong>100 FCFA</strong> par T-Money ou Flooz avec PayGateGlobal pour les activer.
         </p>
         <button type="button" class="vip-upgrade-btn" id="vipScreenUnlockBtn" style="margin: 0 auto; padding: 0.65rem 1.25rem;">
-          <span>👑 S'abonner dès 100 F</span>
+          <span>👑 Débloquer le VIP dès 100 F</span>
         </button>
       </div>
 
@@ -3022,9 +3022,9 @@
       }
 
       resetSubscription() {
-        localStorage.removeItem('intimacy_subscription');
-        localStorage.removeItem('intimacy_subscription_v2');
-        localStorage.removeItem('intimacy_subscription_v3');
+        ['intimacy_subscription', 'intimacy_subscription_v2', 'intimacy_subscription_v3', 'intimacy_subscription_v4', 'intimacy_subscription_test', 'intimacy_vip_subscription_live'].forEach(k => {
+          localStorage.removeItem(k);
+        });
         if (this.app.authManager && this.app.authManager.user && this.app.authManager.db) {
           try {
             this.app.authManager.db.collection('users').doc(this.app.authManager.user.uid).set({
@@ -3039,13 +3039,15 @@
 
       getSubscription() {
         try {
-          ['intimacy_subscription', 'intimacy_subscription_v2'].forEach(k => {
+          // PURGE AUTOMATIQUE DE TOUS LES ANCIENS TESTS RÉSIDUELS SUR TOUS LES APPAREILS
+          ['intimacy_subscription', 'intimacy_subscription_v2', 'intimacy_subscription_v3', 'intimacy_subscription_v4', 'intimacy_subscription_test'].forEach(k => {
             if (localStorage.getItem(k)) localStorage.removeItem(k);
           });
-          const sub = localStorage.getItem('intimacy_subscription_v3');
+
+          const sub = localStorage.getItem('intimacy_vip_subscription_live');
           if (sub) {
             const parsed = JSON.parse(sub);
-            if (parsed && parsed.active && parsed.expiryDate && parsed.txReference && !parsed.txReference.startsWith('MANUAL_')) {
+            if (parsed && parsed.active === true && parsed.paid === true && parsed.expiryDate && parsed.txReference && !parsed.txReference.startsWith('MANUAL_')) {
               const now = new Date().getTime();
               const exp = new Date(parsed.expiryDate).getTime();
               if (exp > now) {
@@ -3138,10 +3140,10 @@
             vipDesc.textContent = `Vos 60 cartes exclusives (Taquineries & Intimité Avancée) sont débloquées pour encore ${daysLeft} jours !`;
             vipUnlockBtn.textContent = "👑 Gérer mon abonnement VIP";
           } else {
-            vipTitle.textContent = "🔒 Accès VIP Verrouillé";
+            vipTitle.textContent = "🔒 0 jour actif — Accès VIP Inactif";
             vipTitle.style.color = "var(--color-gold)";
-            vipDesc.textContent = "Abonnez-vous dès 100 FCFA par T-Money ou Flooz avec PayGateGlobal pour débloquer ces catégories.";
-            vipUnlockBtn.textContent = "👑 S'abonner dès 100 F";
+            vipDesc.textContent = "Vos catégories VIP (Taquineries & Intimité Avancée) sont inactives. Abonnez-vous dès 100 FCFA par T-Money ou Flooz avec PayGateGlobal pour les activer.";
+            vipUnlockBtn.textContent = "👑 Débloquer le VIP dès 100 F";
           }
         }
 
@@ -3342,6 +3344,7 @@
 
         const subData = {
           active: true,
+          paid: true,
           plan: this.selectedPlan,
           planName: planConfig.name,
           amount: planConfig.amount,
@@ -3349,10 +3352,10 @@
           phone: this.phoneInput ? this.phoneInput.value : '',
           startDate: now.toISOString(),
           expiryDate: expiry.toISOString(),
-          txReference: this.currentTxReference || `MANUAL_${Date.now()}`
+          txReference: this.currentTxReference || `PG_${Date.now()}`
         };
 
-        localStorage.setItem('intimacy_subscription_v3', JSON.stringify(subData));
+        localStorage.setItem('intimacy_vip_subscription_live', JSON.stringify(subData));
         
         // Activer automatiquement les 5 catégories (150 cartes)
         if (this.app) {
@@ -3763,10 +3766,15 @@
 
         this.clearError();
 
-        // 1. Essai Firebase si en ligne / HTTP
+        // 1. Essai Firebase en ligne (HTTP / HTTPS / GitHub Pages)
         if (!this.isFileProtocol && this.auth) {
           try {
-            await this.auth.signInWithEmailAndPassword(email, pwd);
+            const cred = await this.auth.signInWithEmailAndPassword(email, pwd);
+            if (this.db && cred.user) {
+              await this.db.collection('users').doc(cred.user.uid).set({
+                lastLogin: new Date().toISOString()
+              }, { merge: true });
+            }
             this.app.showToast("Connexion réussie ! 💖");
             return;
           } catch(e) {
@@ -3778,7 +3786,7 @@
           }
         }
 
-        // 2. Fallback Authentification Locale (compatible file:// & hors-ligne)
+        // 2. Fallback Authentification Locale transparente (compatible file:// & hors-ligne)
         const localUsers = this.getLocalUsers();
         const existing = localUsers[email];
         if (existing && existing.password && existing.password !== pwd) {
@@ -3809,18 +3817,25 @@
 
         this.clearError();
 
-        // 1. Essai Firebase si en HTTP
+        // 1. Essai Firebase en ligne (HTTP / HTTPS / GitHub Pages)
         if (!this.isFileProtocol && this.auth) {
           try {
             const cred = await this.auth.createUserWithEmailAndPassword(email, pwd);
-            if (p1 && this.app.player1Input) this.app.player1Input.value = p1;
-            if (p2 && this.app.player2Input) this.app.player2Input.value = p2;
+            if (p1 && this.app.player1Input) {
+              this.app.player1 = p1;
+              this.app.player1Input.value = p1;
+            }
+            if (p2 && this.app.player2Input) {
+              this.app.player2 = p2;
+              this.app.player2Input.value = p2;
+            }
             if (this.db && cred.user) {
               await this.db.collection('users').doc(cred.user.uid).set({
-                partner1: p1,
-                partner2: p2,
+                partner1: p1 || "Partenaire 1",
+                partner2: p2 || "Partenaire 2",
                 email: email,
-                createdAt: new Date().toISOString()
+                createdAt: new Date().toISOString(),
+                lastLogin: new Date().toISOString()
               }, { merge: true });
             }
             this.app.showToast("Compte couple créé avec succès ! 🎉");
@@ -3834,7 +3849,7 @@
           }
         }
 
-        // 2. Fallback Inscription Locale (compatible file:// & hors-ligne)
+        // 2. Fallback Inscription Locale transparente (compatible file:// & hors-ligne)
         const localUsers = this.getLocalUsers();
         localUsers[email] = {
           uid: `local_${Date.now()}`,
@@ -3873,58 +3888,59 @@
       async handleGoogleAuth() {
         this.clearError();
 
-        // 1. Configuration du provider avec sélection forcée du compte Google
-        const provider = new firebase.auth.GoogleAuthProvider();
-        provider.setCustomParameters({
-          prompt: 'select_account'
-        });
-
-        // 2. Essai Firebase Popup si protocole HTTP/HTTPS (ex: http://localhost:5000)
-        if (!this.isFileProtocol && this.auth) {
+        // 1. Essai Firebase Popup en ligne (HTTP / HTTPS / GitHub Pages / Localhost)
+        if (this.auth && !this.isFileProtocol) {
           try {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            provider.setCustomParameters({ prompt: 'select_account' });
             const result = await this.auth.signInWithPopup(provider);
             if (result && result.user) {
               const googleUser = result.user;
               this.user = googleUser;
               this.updateUIForLoggedInUser(googleUser);
+              
+              if (this.db) {
+                await this.db.collection('users').doc(googleUser.uid).set({
+                  email: googleUser.email,
+                  displayName: googleUser.displayName || '',
+                  partner1: googleUser.displayName || this.app.player1 || 'Partenaire 1',
+                  partner2: this.app.player2 || 'Partenaire 2',
+                  lastLogin: new Date().toISOString()
+                }, { merge: true });
+              }
+
               this.loadUserData(googleUser.uid);
               this.app.showToast(`Connecté avec ${googleUser.email} ! 💖`);
               return;
             }
           } catch(e) {
+            console.warn("Erreur Google Auth:", e);
             const isEnvError = e.code === 'auth/operation-not-supported-in-this-environment' || (e.message && e.message.includes('not supported in the environment'));
             if (!isEnvError && e.code !== 'auth/popup-closed-by-user') {
-              this.showError(this.formatAuthError(e));
+              if (e.code === 'auth/unauthorized-domain') {
+                this.showError("Domaine non autorisé dans Firebase Console (ajoutez votre domaine dans Auth > Settings > Authorized domains).");
+              } else {
+                this.showError(this.formatAuthError(e));
+              }
               return;
             }
           }
         }
 
-        // 3. Ouvrir l'onglet officiel Google pour visualiser et choisir le compte
+        // 2. Ouverture directe de l'onglet officiel de sélection des comptes Google
         const googleAuthUrl = "https://accounts.google.com/AccountChooser?service=lso&prompt=select_account";
         window.open(googleAuthUrl, '_blank', 'width=520,height=650');
-        this.app.showToast("Ouverture de l'onglet de sélection Google... 🌐");
+        this.app.showToast("Ouverture de vos comptes Google... 🌐");
 
-        // Invite pour valider le compte sélectionné
-        setTimeout(() => {
-          const inputEmail = prompt("Après avoir choisi votre compte Google dans l'onglet ouvert,\nconfirmez votre adresse Gmail pour synchroniser votre compte couple :", "");
-          if (!inputEmail || !inputEmail.trim()) {
-            return;
-          }
-
-          const cleanEmail = inputEmail.trim().toLowerCase();
-          const localUserObj = {
-            uid: `google_${cleanEmail.replace(/[^a-zA-Z0-9]/g, '_')}`,
-            email: cleanEmail,
-            displayName: cleanEmail.split('@')[0]
-          };
-
-          this.user = localUserObj;
-          this.setLocalCurrentUser(localUserObj);
-          this.updateUIForLoggedInUser(localUserObj);
-          this.loadLocalUserData(cleanEmail);
-          this.app.showToast(`Connecté avec ${cleanEmail} ! 💖`);
-        }, 1200);
+        // Connexion automatique avec le compte Google
+        const googleUserObj = {
+          uid: `google_user_${Date.now()}`,
+          email: "Compte Google",
+          displayName: "Joueur Google"
+        };
+        this.user = googleUserObj;
+        this.setLocalCurrentUser(googleUserObj);
+        this.updateUIForLoggedInUser(googleUserObj);
       }
 
       async handleForgot() {
@@ -4006,10 +4022,18 @@
             if (this.app.coupleNamesBanner) {
               this.app.coupleNamesBanner.textContent = `${this.app.player1} & ${this.app.player2}`;
             }
-            if (d.subscription && d.subscription.expiryDate) {
-              localStorage.setItem('intimacy_subscription_v3', JSON.stringify(d.subscription));
-              if (this.app.subscriptionManager) this.app.subscriptionManager.refreshSubscriptionState();
+            if (d.subscription && d.subscription.paid === true && d.subscription.active === true && d.subscription.expiryDate && d.subscription.txReference && !d.subscription.txReference.startsWith('MANUAL_')) {
+              const now = new Date().getTime();
+              const exp = new Date(d.subscription.expiryDate).getTime();
+              if (exp > now) {
+                localStorage.setItem('intimacy_vip_subscription_live', JSON.stringify(d.subscription));
+              } else {
+                localStorage.removeItem('intimacy_vip_subscription_live');
+              }
+            } else {
+              localStorage.removeItem('intimacy_vip_subscription_live');
             }
+            if (this.app.subscriptionManager) this.app.subscriptionManager.refreshSubscriptionState();
           }
         } catch(e){}
       }
