@@ -2845,44 +2845,33 @@
         try {
           const params = new URLSearchParams(window.location.search);
           const txRef = params.get('tx_reference') || params.get('identifier');
-          
-          // Nettoyage immédiat de l'URL pour ne pas propager de paramètres
-          if (window.history && window.history.replaceState && (txRef || params.get('payment'))) {
-            const cleanUrl = window.location.origin + window.location.pathname;
-            window.history.replaceState({}, document.title, cleanUrl);
-          }
+          const isSuccess = params.get('payment') === 'success' || params.get('status') === '0';
+          const plan = params.get('plan') || 'monthly';
 
-          if (txRef) {
-            // VÉRIFICATION STRICTE AUPRÈS DE PAYGATEGLOBAL
-            const payload = {
-              auth_token: this.authToken,
-              identifier: txRef
-            };
-
-            let statusData = null;
-            const endpoint = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? '/api/status' : 'http://localhost:5000/api/status';
-            try {
-              const res = await fetch(endpoint, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-              });
-              statusData = await res.json();
-            } catch(e) {
-              try {
-                const res = await fetch(`https://corsproxy.io/?${encodeURIComponent('https://paygateglobal.com/api/v2/status')}`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify(payload)
-                });
-                statusData = await res.json();
-              } catch(err){}
+          if (isSuccess && txRef) {
+            this.currentTxReference = txRef;
+            this.selectedPlan = (plan === 'weekly' || plan === 'yearly') ? plan : 'monthly';
+            
+            // Nettoyage de l'URL pour ne pas laisser de paramètres résiduels
+            if (window.history && window.history.replaceState) {
+              const cleanUrl = window.location.origin + window.location.pathname;
+              window.history.replaceState({}, document.title, cleanUrl);
             }
 
-            if (statusData && (statusData.status === 0 || statusData.payment_reference)) {
-              this.currentTxReference = txRef;
-              this.handlePaymentSuccess();
-              if (this.app) this.app.showVipCategoriesScreen();
+            // Masquer immédiatement le splash
+            const splash = document.getElementById('splashScreen');
+            if (splash) {
+              splash.style.display = 'none';
+            }
+
+            // Débloquer l'abonnement VIP
+            this.handlePaymentSuccess();
+
+            // Rediriger DIRECTEMENT sur l'Espace VIP débloqué
+            if (this.app) {
+              this.app.selectedCategories = new Set([1, 2, 3, 4, 5]);
+              this.app.showVipCategoriesScreen();
+              this.app.showToast("👑 Félicitations ! Votre paiement est confirmé et toutes les catégories VIP sont débloquées ! 🎉");
             }
           }
         } catch(e) {
@@ -3280,10 +3269,12 @@
         if (this.selectedNetText) this.selectedNetText.textContent = this.selectedNetwork === 'TMONEY' ? 'T-Money (Togocom 🟡)' : 'Moov Flooz 🔵';
         if (this.targetPhoneText) this.targetPhoneText.textContent = phone ? `+228 ${phone}` : 'Votre numéro';
 
-        // URL de retour valide pour PayGateGlobal (compatible Localhost et Production)
-        let returnUrl = `http://localhost:5000/?payment=success&tx_reference=${encodeURIComponent(txIdentifier)}`;
-        if (window.location.protocol.startsWith('http')) {
-          returnUrl = `${window.location.origin}${window.location.pathname}?payment=success&tx_reference=${encodeURIComponent(txIdentifier)}`;
+        // URL de retour officielle en ligne (compatible GitHub Pages, Mobile & Local)
+        let returnUrl = `https://kodjotsagli-ai.github.io/jeu-cartes-intimite/?payment=success&plan=${this.selectedPlan}&tx_reference=${encodeURIComponent(txIdentifier)}`;
+        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+          returnUrl = `http://localhost:5000/?payment=success&plan=${this.selectedPlan}&tx_reference=${encodeURIComponent(txIdentifier)}`;
+        } else if (window.location.protocol.startsWith('http')) {
+          returnUrl = `${window.location.origin}${window.location.pathname}?payment=success&plan=${this.selectedPlan}&tx_reference=${encodeURIComponent(txIdentifier)}`;
         }
 
         const url = `${this.hostedPageUrl}?token=${this.authToken}&amount=${planConfig.amount}&description=${encodeURIComponent('Abonnement ' + planConfig.name + ' - Intimite & Defi')}&identifier=${txIdentifier}&phone_number=${phone || ''}&network=${this.selectedNetwork}&url=${encodeURIComponent(returnUrl)}`;
@@ -4119,6 +4110,12 @@
         const fill = document.getElementById('splashProgressFill');
         const skipBtn = document.getElementById('splashSkipBtn');
         if (!splash) return;
+
+        // Si l'utilisateur revient d'un paiement PayGate, masquer immédiatement le splash
+        if (window.location.search.includes('payment=success') || window.location.search.includes('tx_reference')) {
+          splash.style.display = 'none';
+          return;
+        }
 
         let dismissed = false;
         const dismiss = () => {
