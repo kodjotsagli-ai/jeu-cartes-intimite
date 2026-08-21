@@ -1,0 +1,22 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Règle stricte pour les profils et données de jeux des utilisateurs
+    match /users/{userId} {
+      // Seul l'utilisateur propriétaire connecté peut lire ou modifier son profil, ses favoris et son historique
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      
+      // Sécurisation de toutes les sous-collections éventuelles
+      match /{document=**} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+    
+    // Blocage par défaut de tout accès non autorisé ailleurs
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
