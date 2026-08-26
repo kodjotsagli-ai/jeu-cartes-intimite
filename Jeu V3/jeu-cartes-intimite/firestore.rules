@@ -1,0 +1,26 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Regle stricte pour les profils et donnees de jeux des utilisateurs
+    match /users/{userId} {
+      // Seul l'utilisateur connecte peut lire son profil
+      allow read: if request.auth != null && request.auth.uid == userId;
+      
+      // L'utilisateur peut modifier ses preferences (prenoms, favoris) mais NE PEUT PAS modifier directement 'subscription'
+      allow write: if request.auth != null && request.auth.uid == userId
+                   && (!('subscription' in request.resource.data) || request.resource.data.subscription == null || (resource != null && request.resource.data.subscription == resource.data.subscription));
+      
+      // Securisation de toutes les sous-collections eventuelles
+      match /{document=**} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+    
+    // Blocage par defaut de tout acces non autorise ailleurs
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,54 @@
+﻿{
+    "test_user_success_1333438796":  {
+                                         "userId":  "test_user_success_1333438796",
+                                         "active":  true,
+                                         "plan":  "monthly",
+                                         "planName":  "Mensuel",
+                                         "amount":  250,
+                                         "currency":  "XOF",
+                                         "startDate":  "2026-08-26T16:29:03Z",
+                                         "expiryDate":  "2026-09-25T16:29:03Z",
+                                         "lastTxIdentifier":  "JEU_20260826162854_7650",
+                                         "paymentReference":  "PAY_REF_OK_123",
+                                         "updatedAt":  "2026-08-26T16:29:03Z"
+                                     },
+    "test_user_idempotent_2044305611":  {
+                                            "userId":  "test_user_idempotent_2044305611",
+                                            "active":  true,
+                                            "plan":  "monthly",
+                                            "planName":  "Mensuel",
+                                            "amount":  250,
+                                            "currency":  "XOF",
+                                            "startDate":  "2026-08-26T16:29:30Z",
+                                            "expiryDate":  "2026-09-25T16:29:30Z",
+                                            "lastTxIdentifier":  "JEU_20260826162928_1464",
+                                            "paymentReference":  "PAY_REF_777",
+                                            "updatedAt":  "2026-08-26T16:29:30Z"
+                                        },
+    "test_user_expired_auto_878327159":  {
+                                             "userId":  "test_user_expired_auto_878327159",
+                                             "active":  false,
+                                             "plan":  "weekly",
+                                             "planName":  "Hebdomadaire",
+                                             "amount":  100,
+                                             "currency":  "XOF",
+                                             "startDate":  "2026-08-26T16:29:35Z",
+                                             "expiryDate":  "2026-08-24T16:29:35Z",
+                                             "lastTxIdentifier":  "JEU_20260826162932_6110",
+                                             "paymentReference":  "",
+                                             "updatedAt":  "2026-08-26T16:29:35Z"
+                                         },
+    "google_user_1787761921701":  {
+                                      "userId":  "google_user_1787761921701",
+                                      "active":  true,
+                                      "plan":  "weekly",
+                                      "planName":  "Hebdomadaire",
+                                      "amount":  100,
+                                      "currency":  "XOF",
+                                      "startDate":  "2026-08-26T18:13:12Z",
+                                      "expiryDate":  "2026-09-02T18:13:12Z",
+                                      "lastTxIdentifier":  "JEU_20260826181228_6761",
+                                      "paymentReference":  "19126563798",
+                                      "updatedAt":  "2026-08-26T18:13:12Z"
+                                  }
+}
