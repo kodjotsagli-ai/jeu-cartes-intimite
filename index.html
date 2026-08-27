@@ -2569,15 +2569,6 @@
           </div>
         </div>
 
-        <div class="auth-form-group">
-          <label class="auth-form-label" for="paygatePhoneNumber">Votre numéro de téléphone (T-Money ou Flooz)</label>
-          <div style="display: flex; gap: 0.4rem; align-items: center;">
-            <span style="background: rgba(255,255,255,0.08); padding: 0.7rem 0.8rem; border-radius: 12px; font-weight: 700; color: var(--color-gold); font-size: 0.88rem;">+228</span>
-            <input type="tel" id="paygatePhoneNumber" class="auth-form-input" placeholder="90 12 34 56" maxlength="15" required>
-          </div>
-          <small style="font-size: 0.72rem; color: var(--text-subtle); display: block; margin-top: 4px;">Numéro togolais à 8 chiffres (ex: 90XXXXXX, 91XXXXXX, 70XXXXXX...)</small>
-        </div>
-
         <div id="paygateErrorMsg" class="auth-error-msg"></div>
 
         <div style="display: flex; flex-direction: column; gap: 0.65rem; margin-top: 0.75rem;">
@@ -2593,24 +2584,25 @@
         <div class="paygate-loading-spinner"></div>
         <h3 style="color: #fff; font-size: 1.15rem;">Validation sur votre téléphone...</h3>
         <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
-          Une demande de débit <strong id="paygateSelectedNetText" style="color: var(--color-gold);">T-Money</strong> a été transmise au <strong id="paygateTargetPhoneText" style="color:#fff;">+228 90XXXXXX</strong>.
+          Une session sécurisée <strong id="paygateSelectedNetText" style="color: var(--color-gold);">T-Money</strong> a été ouverte sur PayGateGlobal.
         </p>
 
         <div class="paygate-ussd-box">
-          <div style="font-weight: 800; margin-bottom: 4px; color: #fff;">📱 Instructions pour confirmer le débit :</div>
-          <div>1. <strong>Regardez votre écran de smartphone</strong> et entrez votre code secret Mobile Money.</div>
-          <div style="margin-top: 4px;">2. <em>Si le push USSD tarde à s'afficher :</em><br>
+          <div style="font-weight: 800; margin-bottom: 4px; color: #fff;">📱 Instructions pour confirmer le paiement :</div>
+          <div>1. <strong>Sur la page officielle PayGateGlobal</strong> : Entrez votre numéro et validez.</div>
+          <div style="margin-top: 4px;">2. <strong>Sur votre téléphone</strong> : Saisissez votre code secret Mobile Money.</div>
+          <div style="margin-top: 4px;">3. <em>Si le push USSD tarde :</em><br>
             • <strong>T-Money (Togocom)</strong> : Composez <code>*145#</code> pour valider.<br>
             • <strong>Moov Flooz</strong> : Composez <code>*155#</code> pour valider.
           </div>
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 0.6rem; width: 100%; margin-top: 0.4rem;">
-          <button type="button" class="paygate-submit-btn" id="confirmManualPaygateBtn" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #fff; box-shadow: 0 6px 20px rgba(16,185,129,0.4);">
-            <span>J'ai validé le débit sur mon téléphone ✅ (Activer mon VIP)</span>
+          <button type="button" class="paygate-submit-btn" id="checkPaygateStatusBtn" style="background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: #fff; box-shadow: 0 6px 20px rgba(59,130,246,0.4);">
+            <span>🔄 Vérifier la confirmation du paiement</span>
           </button>
           <button type="button" class="auth-alt-link" id="retryHostedPaymentBtn" style="color: var(--color-gold); font-size: 0.82rem;">
-            🌐 Réessayer sur la page officielle PayGateGlobal
+            🌐 Payer sur la page officielle PayGateGlobal
           </button>
           <button type="button" class="btn-quit-outline" id="cancelPaygatePendingBtn" style="padding: 0.5rem; font-size: 0.8rem;">
             <span>Annuler</span>
@@ -2815,13 +2807,12 @@
     ];
 
     // ==========================================================================
-    // PAYGATE GLOBAL API & SUBSCRIPTION MANAGER (TOGO)
+    // PAYGATE GLOBAL SECURE API & SUBSCRIPTION MANAGER (TOGO)
     // ==========================================================================
     class PayGateSubscriptionManager {
       constructor(app) {
         this.app = app;
         this.authToken = "4e037c68-bc95-46a7-bde1-214f1c2e2d32";
-        this.apiUrl = "https://paygateglobal.com/api/v1/pay";
         this.hostedPageUrl = "https://paygateglobal.com/v1/page";
         
         this.plans = {
@@ -2834,44 +2825,72 @@
         this.selectedNetwork = "TMONEY";
         this.currentTxReference = null;
         this.pollInterval = null;
+        this.cachedSubscription = null;
 
         this.initDOM();
         this.initEvents();
-        this.refreshSubscriptionState();
+        this.fetchServerSubscriptionStatus();
         this.checkReturnQueryParams();
+      }
+
+      getBackendUrl(endpoint) {
+        const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+          if (window.location.port === '5000' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+            return `${window.location.origin}${cleanEndpoint}`;
+          }
+          return cleanEndpoint;
+        }
+        return `http://localhost:5000${cleanEndpoint}`;
+      }
+
+      getCurrentUserId() {
+        if (this.app && this.app.authManager && this.app.authManager.user && this.app.authManager.user.uid) {
+          return this.app.authManager.user.uid;
+        }
+        let guestId = localStorage.getItem('intimacy_local_guest_uid');
+        if (!guestId) {
+          guestId = `guest_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+          localStorage.setItem('intimacy_local_guest_uid', guestId);
+        }
+        return guestId;
       }
 
       async checkReturnQueryParams() {
         try {
           const params = new URLSearchParams(window.location.search);
           const txRef = params.get('tx_reference') || params.get('identifier');
-          const isSuccess = params.get('payment') === 'success' || params.get('status') === '0';
-          const plan = params.get('plan') || 'monthly';
+          const hasReturnParam = params.has('payment') || params.has('action') || txRef;
 
-          if (isSuccess && txRef) {
+          if (txRef) {
             this.currentTxReference = txRef;
-            this.selectedPlan = (plan === 'weekly' || plan === 'yearly') ? plan : 'monthly';
+            const splash = document.getElementById('splashScreen');
+            if (splash) splash.style.display = 'none';
+
+            this.app.showToast("⏳ Vérification sécurisée de votre paiement auprès de PayGate...");
             
+            // Validation serveur STRICTE auprès de PayGate
+            const verified = await this.verifyPaymentOnServer(false, txRef);
+
             // Nettoyage de l'URL pour ne pas laisser de paramètres résiduels
             if (window.history && window.history.replaceState) {
               const cleanUrl = window.location.origin + window.location.pathname;
               window.history.replaceState({}, document.title, cleanUrl);
             }
 
-            // Masquer immédiatement le splash
-            const splash = document.getElementById('splashScreen');
-            if (splash) {
-              splash.style.display = 'none';
+            if (verified) {
+              if (this.app) {
+                this.app.selectedCategories = new Set([1, 2, 3, 4, 5]);
+                this.app.showVipCategoriesScreen();
+                this.app.showToast("👑 Félicitations ! Paiement confirmé et accès VIP débloqué ! 🎉");
+              }
+            } else {
+              this.app.showToast("🔒 Le paiement n'a pas encore été confirmé par l'opérateur.");
             }
-
-            // Débloquer l'abonnement VIP
-            this.handlePaymentSuccess();
-
-            // Rediriger DIRECTEMENT sur l'Espace VIP débloqué
-            if (this.app) {
-              this.app.selectedCategories = new Set([1, 2, 3, 4, 5]);
-              this.app.showVipCategoriesScreen();
-              this.app.showToast("👑 Félicitations ! Votre paiement est confirmé et toutes les catégories VIP sont débloquées ! 🎉");
+          } else if (hasReturnParam) {
+            if (window.history && window.history.replaceState) {
+              const cleanUrl = window.location.origin + window.location.pathname;
+              window.history.replaceState({}, document.title, cleanUrl);
             }
           }
         } catch(e) {
@@ -2897,7 +2916,7 @@
 
         this.selectedNetText = document.getElementById('paygateSelectedNetText');
         this.targetPhoneText = document.getElementById('paygateTargetPhoneText');
-        this.confirmManualBtn = document.getElementById('confirmManualPaygateBtn');
+        this.checkPaygateStatusBtn = document.getElementById('checkPaygateStatusBtn');
         this.cancelPendingBtn = document.getElementById('cancelPaygatePendingBtn');
         this.finishSuccessBtn = document.getElementById('finishPaygateSuccessBtn');
 
@@ -2976,15 +2995,15 @@
           });
         }
 
-        // Submit Payment
-        if (this.submitBtn) {
-          this.submitBtn.addEventListener('click', () => this.handleInitiatePayment());
-        }
-        if (this.confirmManualBtn) {
-          this.confirmManualBtn.addEventListener('click', () => this.handlePaymentSuccess());
+        // Bouton de verification manuelle du paiement (appelle le serveur backend)
+        if (this.checkPaygateStatusBtn) {
+          this.checkPaygateStatusBtn.addEventListener('click', () => this.verifyPaymentOnServer(true));
         }
         if (this.cancelPendingBtn) {
-          this.cancelPendingBtn.addEventListener('click', () => this.showStep('form'));
+          this.cancelPendingBtn.addEventListener('click', () => {
+            clearInterval(this.pollInterval);
+            this.showStep('form');
+          });
         }
         if (this.finishSuccessBtn) {
           this.finishSuccessBtn.addEventListener('click', () => {
@@ -3010,42 +3029,49 @@
         }
       }
 
-      resetSubscription() {
+      async resetSubscription() {
+        const userId = this.getCurrentUserId();
+        try {
+          await fetch(this.getBackendUrl('/api/subscription/reset'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId })
+          });
+        } catch(e){}
+
         ['intimacy_subscription', 'intimacy_subscription_v2', 'intimacy_subscription_v3', 'intimacy_subscription_v4', 'intimacy_subscription_test', 'intimacy_vip_subscription_live'].forEach(k => {
           localStorage.removeItem(k);
         });
-        if (this.app.authManager && this.app.authManager.user && this.app.authManager.db) {
-          try {
-            this.app.authManager.db.collection('users').doc(this.app.authManager.user.uid).set({
-              subscription: null
-            }, { merge: true });
-          } catch(e){}
-        }
+        this.cachedSubscription = null;
         this.refreshSubscriptionState();
         if (this.app.authManager) this.app.authManager.closeProfileModal();
         this.app.showToast("Mode Gratuit actif (Catégories 4 & 5 verrouillées 🔒)");
       }
 
-      getSubscription() {
+      async fetchServerSubscriptionStatus(explicitUserId = null) {
+        const userId = explicitUserId || this.getCurrentUserId();
         try {
-          // PURGE AUTOMATIQUE DE TOUS LES ANCIENS TESTS RÉSIDUELS SUR TOUS LES APPAREILS
-          ['intimacy_subscription', 'intimacy_subscription_v2', 'intimacy_subscription_v3', 'intimacy_subscription_v4', 'intimacy_subscription_test'].forEach(k => {
-            if (localStorage.getItem(k)) localStorage.removeItem(k);
-          });
-
-          const sub = localStorage.getItem('intimacy_vip_subscription_live');
-          if (sub) {
-            const parsed = JSON.parse(sub);
-            if (parsed && parsed.active === true && parsed.paid === true && parsed.expiryDate && parsed.txReference && !parsed.txReference.startsWith('MANUAL_')) {
-              const now = new Date().getTime();
-              const exp = new Date(parsed.expiryDate).getTime();
-              if (exp > now) {
-                return parsed;
-              }
-            }
+          const res = await fetch(this.getBackendUrl(`/api/subscription/status?userId=${encodeURIComponent(userId)}`));
+          const data = await res.json();
+          if (data && data.isVip === true && data.subscription) {
+            this.cachedSubscription = data.subscription;
+          } else {
+            this.cachedSubscription = null;
+            localStorage.removeItem('intimacy_vip_subscription_live');
           }
         } catch (e) {
-          console.warn("Erreur lecture abonnement:", e);
+          console.warn("Server subscription check notice:", e);
+        }
+        this.refreshSubscriptionState();
+      }
+
+      getSubscription() {
+        if (this.cachedSubscription && this.cachedSubscription.active === true && this.cachedSubscription.expiryDate) {
+          const now = new Date().getTime();
+          const exp = new Date(this.cachedSubscription.expiryDate).getTime();
+          if (exp > now) {
+            return this.cachedSubscription;
+          }
         }
         return null;
       }
@@ -3064,11 +3090,9 @@
         const isVip = Boolean(sub);
 
         if (isVip && this.app) {
-          // Activer automatiquement les catégories 4 et 5 UNIQUEMENT si VIP valide
           this.app.selectedCategories.add(4);
           this.app.selectedCategories.add(5);
         } else if (!isVip && this.app) {
-          // Si non VIP : retirer impérativement les catégories 4 et 5
           this.app.selectedCategories.delete(4);
           this.app.selectedCategories.delete(5);
           if (this.app.selectedCategories.size === 0) {
@@ -3172,117 +3196,66 @@
         }
       }
 
-      getSanitizedPhone() {
-        const raw = this.phoneInput ? this.phoneInput.value.replace(/[^0-9]/g, '') : '';
-        if (raw.startsWith('228') && raw.length >= 11) {
-          return raw.substring(3);
-        }
-        if (raw.startsWith('00228') && raw.length >= 13) {
-          return raw.substring(5);
-        }
-        return raw;
-      }
 
-      async handleInitiatePayment() {
-        const phone = this.getSanitizedPhone();
-        if (!phone || phone.length < 8) {
-          if (this.phoneInput) {
-            this.phoneInput.focus();
-            this.phoneInput.style.borderColor = 'var(--color-gold)';
-            this.phoneInput.style.boxShadow = '0 0 15px rgba(251, 191, 36, 0.4)';
-            setTimeout(() => {
-              if (this.phoneInput) {
-                this.phoneInput.style.borderColor = '';
-                this.phoneInput.style.boxShadow = '';
-              }
-            }, 3000);
-          }
-          this.showError("Veuillez saisir votre numéro T-Money ou Flooz à 8 chiffres (ex: 90 12 34 56) dans la case ci-dessus.");
-          return;
-        }
 
+      async openHostedPaygate() {
         const planConfig = this.plans[this.selectedPlan] || this.plans.monthly;
-        const txIdentifier = `JEU_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-
         this.clearError();
-        this.currentTxReference = txIdentifier;
 
-        if (this.selectedNetText) this.selectedNetText.textContent = this.selectedNetwork === 'TMONEY' ? 'T-Money (Togocom 🟡)' : 'Moov Flooz 🔵';
-        if (this.targetPhoneText) this.targetPhoneText.textContent = `+228 ${phone}`;
+        let txIdentifier = `JEU_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}`;
 
-        this.showStep('loading');
-
-        const payload = {
-          auth_token: this.authToken,
-          phone_number: phone,
-          amount: planConfig.amount,
-          description: `Abonnement ${planConfig.name} - Intimite et Defi`,
-          identifier: txIdentifier,
-          network: this.selectedNetwork
-        };
-
-        // Essayer via localhost proxy d'abord
-        let sent = false;
         try {
-          const endpoint = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? '/api/pay' : 'http://localhost:5000/api/pay';
-          const localRes = await fetch(endpoint, {
+          // Tentative d'enregistrement préalable de la transaction sur le backend
+          const initRes = await fetch(this.getBackendUrl('/api/paygate/initiate'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
+            body: JSON.stringify({
+              userId: this.getCurrentUserId(),
+              plan: this.selectedPlan,
+              phoneNumber: '',
+              network: this.selectedNetwork
+            })
+          }).catch(err => {
+            console.warn("Backend init offline notice:", err);
+            return null;
           });
-          const data = await localRes.json();
-          if (data && (data.status === 0 || data.tx_reference)) {
-            sent = true;
-            this.app.showToast("📱 Demande de débit transmise à votre opérateur !");
+
+          if (initRes && initRes.ok) {
+            const initData = await initRes.json().catch(() => null);
+            if (initData && initData.identifier) {
+              txIdentifier = initData.identifier;
+            }
           }
         } catch(e) {
-          console.warn("Local proxy notice:", e);
+          console.warn("Initiate transaction notice:", e);
         }
 
-        if (!sent) {
-          try {
-            fetch(`https://corsproxy.io/?${encodeURIComponent(this.apiUrl)}`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload)
-            }).then(res => res.json()).then(data => {
-              if (data && (data.status === 0 || data.tx_reference)) {
-                this.app.showToast("📱 Demande de débit transmise à votre opérateur !");
-              }
-            }).catch(err => {
-              console.warn("Proxy notice:", err);
-            });
-          } catch (e) {
-            console.warn("PayGate dispatch:", e);
-          }
-        }
-
-        this.startPollingStatus(txIdentifier);
-      }
-
-      openHostedPaygate() {
-        const phone = this.getSanitizedPhone();
-        const planConfig = this.plans[this.selectedPlan] || this.plans.monthly;
-        const txIdentifier = `JEU_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
         this.currentTxReference = txIdentifier;
 
         if (this.selectedNetText) this.selectedNetText.textContent = this.selectedNetwork === 'TMONEY' ? 'T-Money (Togocom 🟡)' : 'Moov Flooz 🔵';
-        if (this.targetPhoneText) this.targetPhoneText.textContent = phone ? `+228 ${phone}` : 'Votre numéro';
 
-        // URL de retour officielle en ligne (compatible GitHub Pages, Mobile & Local)
-        let returnUrl = `https://kodjotsagli-ai.github.io/jeu-cartes-intimite/?payment=success&plan=${this.selectedPlan}&tx_reference=${encodeURIComponent(txIdentifier)}`;
-        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-          returnUrl = `http://localhost:5000/?payment=success&plan=${this.selectedPlan}&tx_reference=${encodeURIComponent(txIdentifier)}`;
-        } else if (window.location.protocol.startsWith('http')) {
-          returnUrl = `${window.location.origin}${window.location.pathname}?payment=success&plan=${this.selectedPlan}&tx_reference=${encodeURIComponent(txIdentifier)}`;
+        const origin = (window.location.origin && window.location.origin !== 'null') ? window.location.origin : 'http://localhost:5000';
+        const pathname = window.location.pathname || '/';
+        const returnUrl = `${origin}${pathname}?action=verify_payment&identifier=${encodeURIComponent(txIdentifier)}&plan=${this.selectedPlan}`;
+        
+        const pageUrl = `${this.hostedPageUrl}?token=${this.authToken}&amount=${planConfig.amount}&description=${encodeURIComponent('Abonnement ' + planConfig.name + ' - Intimite & Defi')}&identifier=${encodeURIComponent(txIdentifier)}&network=${encodeURIComponent(this.selectedNetwork)}&url=${encodeURIComponent(returnUrl)}`;
+
+        try {
+          const win = window.open(pageUrl, '_blank');
+          if (!win || win.closed || typeof win.closed === 'undefined') {
+            // Si le bloqueur de popup a intercepté, rediriger dans la même fenêtre
+            window.location.href = pageUrl;
+            return;
+          }
+          this.showStep('loading');
+          this.startPollingStatus(txIdentifier);
+          if (this.app && this.app.showToast) {
+            this.app.showToast("Ouverture de la page sécurisée PayGateGlobal... 🌐");
+          }
+        } catch(e) {
+          console.warn("Window open fallback:", e);
+          window.location.href = pageUrl;
         }
-
-        const url = `${this.hostedPageUrl}?token=${this.authToken}&amount=${planConfig.amount}&description=${encodeURIComponent('Abonnement ' + planConfig.name + ' - Intimite & Defi')}&identifier=${txIdentifier}&phone_number=${phone || ''}&network=${this.selectedNetwork}&url=${encodeURIComponent(returnUrl)}`;
-
-        window.open(url, '_blank');
-        this.showStep('loading');
-        this.startPollingStatus(txIdentifier);
-        this.app.showToast("Ouverture de la page sécurisée PayGateGlobal... 🌐");
       }
 
       startPollingStatus(txIdentifier) {
@@ -3290,73 +3263,59 @@
         let attempts = 0;
         this.pollInterval = setInterval(async () => {
           attempts++;
-          if (attempts > 60) {
+          if (attempts > 40) {
             clearInterval(this.pollInterval);
             return;
           }
 
           try {
-            const payload = {
-              auth_token: this.authToken,
-              identifier: txIdentifier
-            };
-
-            let statusData = null;
-            const endpoint = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? '/api/status' : 'http://localhost:5000/api/status';
-            try {
-              const res = await fetch(endpoint, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-              });
-              statusData = await res.json();
-            } catch(err) {
-              const res = await fetch(`https://corsproxy.io/?${encodeURIComponent('https://paygateglobal.com/api/v2/status')}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-              });
-              statusData = await res.json();
-            }
-
-            if (statusData && (statusData.payment_reference || (statusData.datetime && statusData.status !== 1))) {
+            const verified = await this.verifyPaymentOnServer(false, txIdentifier);
+            if (verified) {
               clearInterval(this.pollInterval);
-              this.handlePaymentSuccess();
             }
           } catch(e){}
         }, 3000);
       }
 
-      handlePaymentSuccess() {
-        clearInterval(this.pollInterval);
-        const planConfig = this.plans[this.selectedPlan] || this.plans.monthly;
-        const now = new Date();
-        const expiry = new Date(now.getTime() + (planConfig.days * 24 * 60 * 60 * 1000));
+      async verifyPaymentOnServer(manual = false, specificIdentifier = null) {
+        const identifier = specificIdentifier || this.currentTxReference;
+        if (!identifier) {
+          if (manual) this.app.showToast("⚠️ Aucune transaction en cours à vérifier.");
+          return false;
+        }
 
-        const subData = {
-          active: true,
-          paid: true,
-          plan: this.selectedPlan,
-          planName: planConfig.name,
-          amount: planConfig.amount,
-          network: this.selectedNetwork,
-          phone: this.phoneInput ? this.phoneInput.value : '',
-          startDate: now.toISOString(),
-          expiryDate: expiry.toISOString(),
-          txReference: this.currentTxReference || `PG_${Date.now()}`
-        };
+        try {
+          const res = await fetch(this.getBackendUrl('/api/paygate/verify'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              identifier: identifier,
+              userId: this.getCurrentUserId()
+            })
+          });
+          const data = await res.json();
 
-        localStorage.setItem('intimacy_vip_subscription_live', JSON.stringify(subData));
-        
-        // Activer automatiquement les 5 catégories (150 cartes)
+          if (data && data.isVip === true && data.subscription) {
+            this.applyVerifiedSubscription(data.subscription);
+            return true;
+          } else {
+            if (manual) {
+              this.app.showToast("⏳ Paiement en attente de validation sur votre téléphone. Veuillez valider le code USSD.");
+            }
+            return false;
+          }
+        } catch (e) {
+          if (manual) this.app.showToast("⚠️ Erreur de communication avec le serveur.");
+          return false;
+        }
+      }
+
+      applyVerifiedSubscription(subRecord) {
+        this.cachedSubscription = subRecord;
         if (this.app) {
           this.app.selectedCategories = new Set([1, 2, 3, 4, 5]);
         }
         this.refreshSubscriptionState();
-
-        if (this.app.authManager) {
-          this.app.authManager.syncToFirestore({ subscription: subData });
-        }
 
         try { sound.playTimerFinish(); } catch(e){}
         this.showStep('success');
@@ -3598,17 +3557,15 @@
       async syncToFirestore(extraData = {}) {
         if (!this.db) return;
         try {
-          const uid = this.user ? this.user.uid : (this.app.subscriptionManager && this.app.subscriptionManager.phoneInput && this.app.subscriptionManager.phoneInput.value ? `phone_${this.app.subscriptionManager.phoneInput.value.replace(/[^0-9]/g, '')}` : `joueur_${Date.now()}`);
+          const uid = this.user ? this.user.uid : (localStorage.getItem('intimacy_local_guest_uid') || `joueur_${Date.now()}`);
           const email = this.user ? (this.user.email || '') : '';
           const p1 = this.app.player1 || "Partenaire 1";
           const p2 = this.app.player2 || "Partenaire 2";
-          const sub = (this.app.subscriptionManager && this.app.subscriptionManager.getSubscription()) || null;
 
           const dataToSave = {
             email: email,
             partner1: p1,
             partner2: p2,
-            subscription: sub,
             updatedAt: new Date().toISOString(),
             ...extraData
           };
@@ -3997,7 +3954,11 @@
       }
 
       async loadUserData(uid) {
-        if (!this.db || !uid) return;
+        if (!uid) return;
+        if (this.app && this.app.subscriptionManager) {
+          await this.app.subscriptionManager.fetchServerSubscriptionStatus(uid);
+        }
+        if (!this.db) return;
         try {
           const doc = await this.db.collection('users').doc(uid).get();
           if (doc.exists) {
@@ -4013,18 +3974,6 @@
             if (this.app.coupleNamesBanner) {
               this.app.coupleNamesBanner.textContent = `${this.app.player1} & ${this.app.player2}`;
             }
-            if (d.subscription && d.subscription.paid === true && d.subscription.active === true && d.subscription.expiryDate && d.subscription.txReference && !d.subscription.txReference.startsWith('MANUAL_')) {
-              const now = new Date().getTime();
-              const exp = new Date(d.subscription.expiryDate).getTime();
-              if (exp > now) {
-                localStorage.setItem('intimacy_vip_subscription_live', JSON.stringify(d.subscription));
-              } else {
-                localStorage.removeItem('intimacy_vip_subscription_live');
-              }
-            } else {
-              localStorage.removeItem('intimacy_vip_subscription_live');
-            }
-            if (this.app.subscriptionManager) this.app.subscriptionManager.refreshSubscriptionState();
           }
         } catch(e){}
       }
